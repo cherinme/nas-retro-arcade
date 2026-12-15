@@ -2,6 +2,7 @@ import type {
   AuthStatus,
   CheatEntry,
   CoreCacheInfo,
+  CoreMirrorOption,
   NetplayRoomSummary,
   PlatformId,
   PlatformSpec,
@@ -127,11 +128,11 @@ export const api = {
     }),
   deleteCheat: (id: string) =>
     apiFetch<{ ok: boolean }>(`/api/cheats/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  getCoreStatus: () => apiFetch<{ ok: boolean; cores: CoreCacheInfo[] }>('/api/cores/status'),
-  prefetchCores: (coreIds?: string[]) =>
-    apiFetch<{ ok: boolean; results: Array<{ id: string; ok: boolean; error?: string }>; cores: CoreCacheInfo[] }>('/api/cores/prefetch', {
+  getCoreStatus: () => apiFetch<{ ok: boolean; cores: CoreCacheInfo[]; mirrors: CoreMirrorOption[] }>('/api/cores/status'),
+  prefetchCores: (coreIds?: string[], mirror?: string) =>
+    apiFetch<{ ok: boolean; results: Array<{ id: string; ok: boolean; source?: string; error?: string }>; cores: CoreCacheInfo[] }>('/api/cores/prefetch', {
       method: 'POST',
-      body: JSON.stringify({ coreIds }),
+      body: JSON.stringify({ coreIds, mirror }),
     }),
   listBios: () => apiFetch<{ ok: boolean; files: Array<{ name: string; size: number }> }>('/api/bios'),
   uploadBios: (file: File) => {

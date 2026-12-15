@@ -14,9 +14,11 @@ services:
       - ADMIN_PASSCODE=admin2026
       # 单个 ROM 最大上传体积（默认 128MB）
       - MAX_UPLOAD_MB=128
+      # 可选：自定义国内模拟器核心镜像源（Docker 镜像已默认内置全部 9 大核心，断网也可离线畅玩）
+      # - CORE_MIRROR_URL=https://cdn.jsdmirror.com/gh/arianrhodsandlot/retroarch-emscripten-build@v1.22.2/retroarch
       - TZ=Asia/Shanghai
     volumes:
-      # 持久化 SQLite 数据库、自动缓存的模拟器 WASM 核心、云存档、封面与上传的 ROM
+      # 持久化 SQLite 数据库、模拟器核心、云存档、封面、上传的 ROM 及外挂自定义 H5 小游戏 (/data/custom-games)
       - ./data:/data
       # 可选：直接挂载你 NAS 现有的 ROM 文件夹（支持按平台子目录如 nes/snes/gba/arcade/md/ps1 自动扫描！）
       # - /volume1/games/roms:/data/library-roms:ro

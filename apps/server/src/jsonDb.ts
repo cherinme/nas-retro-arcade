@@ -6,11 +6,17 @@ import {
   detectPlatformFromFile,
   PLATFORM_MAP,
   type CheatEntry,
+  type MatchRecordEntry,
   type PlatformId,
   type PlayerProfile,
+  type QuizQuestionItem,
   type RomRecord,
   type SaveStateRecord,
+  type SoloScoreEntry,
+  type WordBankItem,
 } from '@retro-arcade/shared';
+import { DEFAULT_DRAW_WORDS, DEFAULT_UNDERCOVER_PAIRS } from './minigames/data/defaultWords.js';
+import { DEFAULT_QUIZ_QUESTIONS } from './minigames/data/defaultQuiz.js';
 
 interface StoredPlayer {
   id: string;
@@ -30,11 +36,23 @@ interface StoredSave extends SaveStateRecord {
   filePath: string;
 }
 
+interface StoredSoloScore extends SoloScoreEntry {
+  clientRecordId: string | null;
+}
+
 interface JsonArcadeData {
+  nextScoreId: number;
+  nextMatchId: number;
+  nextWordId: number;
+  nextQuizId: number;
   players: StoredPlayer[];
   roms: StoredRom[];
   saves: StoredSave[];
   cheats: CheatEntry[];
+  soloScores: StoredSoloScore[];
+  matchRecords: MatchRecordEntry[];
+  wordBanks: WordBankItem[];
+  quizQuestions: QuizQuestionItem[];
 }
 
 export class JsonArcadeStore {
@@ -45,10 +63,24 @@ export class JsonArcadeStore {
     this.filePath = dbPath.endsWith('.json') ? dbPath : dbPath.replace(/\.db$/i, '') + '-store.json';
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     this.data = this.load();
+    this.seedMinigameDefaults();
   }
 
   private empty(): JsonArcadeData {
-    return { players: [], roms: [], saves: [], cheats: [] };
+    return {
+      nextScoreId: 1,
+      nextMatchId: 1,
+      nextWordId: 1,
+      nextQuizId: 1,
+      players: [],
+      roms: [],
+      saves: [],
+      cheats: [],
+      soloScores: [],
+      matchRecords: [],
+      wordBanks: [],
+      quizQuestions: [],
+    };
   }
 
   private load(): JsonArcadeData {
@@ -56,14 +88,69 @@ export class JsonArcadeStore {
     try {
       const p = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as Partial<JsonArcadeData>;
       return {
+        ...this.empty(),
+        ...p,
         players: Array.isArray(p.players) ? p.players : [],
         roms: Array.isArray(p.roms) ? p.roms : [],
         saves: Array.isArray(p.saves) ? p.saves : [],
         cheats: Array.isArray(p.cheats) ? p.cheats : [],
+        soloScores: Array.isArray(p.soloScores) ? p.soloScores : [],
+        matchRecords: Array.isArray(p.matchRecords) ? p.matchRecords : [],
+        wordBanks: Array.isArray(p.wordBanks) ? p.wordBanks : [],
+        quizQuestions: Array.isArray(p.quizQuestions) ? p.quizQuestions : [],
       };
     } catch {
       return this.empty();
     }
+  }
+
+  private seedMinigameDefaults(): void {
+    const now = Date.now();
+    let changed = false;
+
+    if (!this.data.wordBanks.some((w) => w.bankType === 'draw')) {
+      for (const item of DEFAULT_DRAW_WORDS) {
+        this.data.wordBanks.push({
+          id: this.data.nextWordId++,
+          bankType: 'draw',
+          category: item.category,
+          primaryText: item.word,
+          secondaryText: null,
+          createdAt: now,
+        });
+      }
+      changed = true;
+    }
+
+    if (!this.data.wordBanks.some((w) => w.bankType === 'undercover')) {
+      for (const pair of DEFAULT_UNDERCOVER_PAIRS) {
+        this.data.wordBanks.push({
+          id: this.data.nextWordId++,
+          bankType: 'undercover',
+          category: pair.category,
+          primaryText: pair.civilian,
+          secondaryText: pair.spy,
+          createdAt: now,
+        });
+      }
+      changed = true;
+    }
+
+    if (this.data.quizQuestions.length === 0) {
+      for (const q of DEFAULT_QUIZ_QUESTIONS) {
+        this.data.quizQuestions.push({
+          id: this.data.nextQuizId++,
+          category: q.category,
+          question: q.question,
+          options: q.options,
+          answerIndex: q.answerIndex,
+          createdAt: now,
+        });
+      }
+      changed = true;
+    }
+
+    if (changed) this.persist();
   }
 
   private persist(): void {
@@ -382,6 +469,179 @@ export class JsonArcadeStore {
     const before = this.data.cheats.length;
     this.data.cheats = this.data.cheats.filter((c) => c.id !== id);
     if (this.data.cheats.length !== before) {
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  // ================= Mini-Game Scores, Matches & Word/Quiz Banks =================
+  submitSoloScore(params: {
+    clientRecordId?: string;
+    gameId: string;
+    player: PlayerProfile;
+    score: number;
+    meta?: Record<string, unknown>;
+    createdAt?: number;
+  }): SoloScoreEntry {
+    const createdAt = params.createdAt && Number.isFinite(params.createdAt) ? params.createdAt : Date.now();
+    const recordId = params.clientRecordId?.trim() || null;
+
+    if (recordId) {
+      const existing = this.data.soloScores.find((s) => s.clientRecordId === recordId);
+      if (existing) {
+        const { clientRecordId: _ignored, ...rest } = existing;
+        return rest;
+      }
+    }
+
+    const entry: StoredSoloScore = {
+      id: this.data.nextScoreId++,
+      clientRecordId: recordId,
+      gameId: params.gameId,
+      playerId: params.player.id,
+      nickname: params.player.nickname,
+      avatar: params.player.avatar,
+      score: params.score,
+      meta: params.meta,
+      createdAt,
+    };
+    this.data.soloScores.push(entry);
+    if (this.data.soloScores.length > 5000) {
+      this.data.soloScores = this.data.soloScores.slice(-5000);
+    }
+    this.persist();
+    const { clientRecordId: _ignored, ...publicEntry } = entry;
+    return publicEntry;
+  }
+
+  getSoloLeaderboard(params: {
+    gameId: string;
+    scope: 'all' | 'today';
+    direction: 'higher' | 'lower';
+    limit?: number;
+  }): SoloScoreEntry[] {
+    const limit = Math.min(50, Math.max(1, params.limit ?? 20));
+    const since = params.scope === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : 0;
+
+    const bestByPlayer = new Map<string, SoloScoreEntry>();
+    for (const s of this.data.soloScores) {
+      if (s.gameId !== params.gameId || s.createdAt < since) continue;
+      const prev = bestByPlayer.get(s.playerId);
+      const isBetter =
+        !prev ||
+        (params.direction === 'lower' ? s.score < prev.score : s.score > prev.score) ||
+        (s.score === prev.score && s.createdAt < prev.createdAt);
+      if (isBetter) {
+        const { clientRecordId: _ignored, ...clean } = s;
+        bestByPlayer.set(s.playerId, clean);
+      }
+    }
+
+    return Array.from(bestByPlayer.values())
+      .sort((a, b) => {
+        const diff = params.direction === 'lower' ? a.score - b.score : b.score - a.score;
+        return diff !== 0 ? diff : a.createdAt - b.createdAt;
+      })
+      .slice(0, limit);
+  }
+
+  recordMatch(params: {
+    roomCode: string;
+    gameId: string;
+    players: Array<{ id: string; nickname: string; avatar: string; isBot?: boolean }>;
+    winnerIds: string[];
+    summary: string;
+    durationSec: number;
+  }): MatchRecordEntry {
+    const entry: MatchRecordEntry = {
+      id: this.data.nextMatchId++,
+      roomCode: params.roomCode,
+      gameId: params.gameId,
+      players: params.players,
+      winnerIds: params.winnerIds,
+      summary: params.summary,
+      durationSec: Math.max(0, Math.round(params.durationSec)),
+      createdAt: Date.now(),
+    };
+    this.data.matchRecords.unshift(entry);
+    if (this.data.matchRecords.length > 500) {
+      this.data.matchRecords.length = 500;
+    }
+    this.persist();
+    return entry;
+  }
+
+  getRecentMatches(limit = 30, gameId?: string): MatchRecordEntry[] {
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const list = gameId
+      ? this.data.matchRecords.filter((m) => m.gameId === gameId)
+      : this.data.matchRecords;
+    return list.slice(0, safeLimit);
+  }
+
+  listWords(bankType: 'draw' | 'undercover'): WordBankItem[] {
+    return this.data.wordBanks
+      .filter((w) => w.bankType === bankType)
+      .sort((a, b) => b.id - a.id);
+  }
+
+  addWord(params: {
+    bankType: 'draw' | 'undercover';
+    category: string;
+    primaryText: string;
+    secondaryText?: string;
+  }): WordBankItem {
+    const item: WordBankItem = {
+      id: this.data.nextWordId++,
+      bankType: params.bankType,
+      category: params.category.trim() || '自定义',
+      primaryText: params.primaryText.trim(),
+      secondaryText: params.bankType === 'undercover' ? (params.secondaryText?.trim() || '') : null,
+      createdAt: Date.now(),
+    };
+    this.data.wordBanks.push(item);
+    this.persist();
+    return item;
+  }
+
+  deleteWord(id: number): boolean {
+    const before = this.data.wordBanks.length;
+    this.data.wordBanks = this.data.wordBanks.filter((w) => w.id !== id);
+    if (this.data.wordBanks.length !== before) {
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  listQuizQuestions(): QuizQuestionItem[] {
+    return [...this.data.quizQuestions].sort((a, b) => b.id - a.id);
+  }
+
+  addQuizQuestion(params: {
+    category: string;
+    question: string;
+    options: [string, string, string, string];
+    answerIndex: number;
+  }): QuizQuestionItem {
+    const item: QuizQuestionItem = {
+      id: this.data.nextQuizId++,
+      category: params.category.trim() || '自定义',
+      question: params.question.trim(),
+      options: params.options,
+      answerIndex: Math.max(0, Math.min(3, Math.floor(params.answerIndex))),
+      createdAt: Date.now(),
+    };
+    this.data.quizQuestions.push(item);
+    this.persist();
+    return item;
+  }
+
+  deleteQuizQuestion(id: number): boolean {
+    const before = this.data.quizQuestions.length;
+    this.data.quizQuestions = this.data.quizQuestions.filter((q) => q.id !== id);
+    if (this.data.quizQuestions.length !== before) {
       this.persist();
       return true;
     }

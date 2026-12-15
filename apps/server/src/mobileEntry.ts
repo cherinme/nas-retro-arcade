@@ -11,6 +11,7 @@ async function main() {
   const port = Number(portArg || process.env.PORT || 3001);
   const dataDir = path.resolve(dataDirArg || process.env.DATA_DIR || './data');
   const webDistDir = path.resolve(webDistArg || process.env.WEB_DIST_DIR || path.join(__dirname, 'web-dist'));
+  const bundledCoresDir = path.resolve(process.env.BUNDLED_CORES_DIR || path.join(__dirname, 'bundled-cores'));
   const accessPasscode = accessPassArg !== undefined ? accessPassArg : (process.env.ACCESS_PASSCODE || '');
   const adminPasscode = adminPassArg !== undefined ? adminPassArg : (process.env.ADMIN_PASSCODE || '');
   const host = hostArg || process.env.HOST || '0.0.0.0';
@@ -20,6 +21,7 @@ async function main() {
     host,
     dataDir,
     webDistDir,
+    bundledCoresDir,
     accessPasscode,
     adminPasscode,
     runtimeMode: 'android',

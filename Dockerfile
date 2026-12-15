@@ -1,6 +1,11 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:24-alpine AS core-fetcher
+WORKDIR /cores-stage
+COPY scripts/download-cores.mjs ./download-cores.mjs
+RUN node ./download-cores.mjs /bundled-cores
+
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package.json tsconfig.base.json ./
@@ -22,6 +27,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATA_DIR=/data
+ENV BUNDLED_CORES_DIR=/app/bundled-cores
 ENV TZ=Asia/Shanghai
 
 COPY package.json ./
@@ -30,11 +36,12 @@ COPY apps/server/package.json apps/server/
 
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
+COPY --from=core-fetcher /bundled-cores /app/bundled-cores
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
 COPY --from=builder /app/apps/server/dist apps/server/dist
 COPY --from=builder /app/apps/web/dist apps/web/dist
 
-RUN mkdir -p /data/roms /data/library-roms /data/covers /data/saves /data/cores /data/bios
+RUN mkdir -p /data/roms /data/library-roms /data/covers /data/saves /data/cores /data/bios /data/custom-games
 
 EXPOSE 3000
 VOLUME ["/data"]

@@ -15,6 +15,7 @@ import {
   Music,
   RefreshCw,
   Shield,
+  Swords,
   Upload,
 } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
@@ -30,11 +31,17 @@ import { GameDetailSheet, type ScreenFilterMode } from './components/GameDetailS
 import { EmulatorCockpit, type EmulatorSession } from './components/EmulatorCockpit';
 import { NetplayLobbyView } from './components/NetplayLobbyView';
 import { AdminView, CacheView } from './components/CacheAndAdminView';
+import { MiniGamesSection } from './minigames/components/MiniGamesSection';
 
-type NavTab = 'library' | 'netplay' | 'cache' | 'admin';
+type NavTab = 'library' | 'minigames' | 'netplay' | 'cache' | 'admin';
 
 function parseJoinCode(): string | null {
   const m = window.location.pathname.match(/^\/join\/(\d{4,6})\/?$/);
+  return m ? m[1] : null;
+}
+
+function parseMiniJoinCode(): string | null {
+  const m = window.location.pathname.match(/^\/mjoin\/(\d{4,6})\/?$/);
   return m ? m[1] : null;
 }
 
@@ -48,7 +55,7 @@ export default function App() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
 
-  const [navTab, setNavTab] = useState<NavTab>('library');
+  const [navTab, setNavTab] = useState<NavTab>(() => (parseMiniJoinCode() ? 'minigames' : 'library'));
   const [roms, setRoms] = useState<RomRecord[]>([]);
   const [cachedKeys, setCachedKeys] = useState<Set<string>>(new Set());
   const [scanning, setScanning] = useState(false);
@@ -61,6 +68,10 @@ export default function App() {
   const [activeRoom, setActiveRoom] = useState<NetplayRoomSnapshot | null>(null);
   const [chatMessages, setChatMessages] = useState<NetplayChatMessage[]>([]);
 
+  const [miniGameFullscreen, setMiniGameFullscreen] = useState(false);
+  const [miniRoomCount, setMiniRoomCount] = useState(0);
+  const [pendingMiniJoinCode, setPendingMiniJoinCode] = useState<string | null>(() => parseMiniJoinCode());
+
   const [bgmEnabled, setBgmEnabled] = useState(() => lobbyBgm.isEnabled());
   const [toast, setToast] = useState('');
   const [swNeedRefresh, setSwNeedRefresh] = useState(false);
@@ -68,6 +79,12 @@ export default function App() {
   const pendingJoinRef = useRef<string | null>(parseJoinCode());
 
   const showToast = useCallback((msg: string) => setToast(msg), []);
+  const clearPendingMiniJoinCode = useCallback(() => {
+    setPendingMiniJoinCode(null);
+    if (window.location.pathname.startsWith('/mjoin/')) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -75,10 +92,10 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Pause lobby synthwave BGM automatically when playing a retro emulator game
+  // Pause retro synthwave lobby BGM automatically when playing emulator OR inside mini-games section
   useEffect(() => {
-    lobbyBgm.setInGame(Boolean(emulatorSession));
-  }, [emulatorSession]);
+    lobbyBgm.setInGame(Boolean(emulatorSession) || navTab === 'minigames' || miniGameFullscreen);
+  }, [emulatorSession, navTab, miniGameFullscreen]);
 
   useEffect(() => {
     try {
@@ -377,29 +394,31 @@ export default function App() {
         )}
       </div>
 
-      {/* Stitch Shell Border Ban: Borderless Frosted Sticky Top App Bar */}
-      <header className="sticky top-0 z-30 bg-surface-container/80 backdrop-blur-xl px-4 py-3">
+      {/* Top App Bar (High-Contrast Obsidian Glass, Crisp Readable Labels) */}
+      {!miniGameFullscreen && (
+      <header className="sticky top-0 z-30 bg-[#0d1220]/95 backdrop-blur-xl border-b border-white/12 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
           {/* Brand Cluster */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img src="/icon.svg" alt="Retro Arcade" className="w-10 h-10 rounded-xl shadow-md shrink-0" />
-            <div className="min-w-0">
-              <h1 className="font-headline text-base sm:text-lg font-bold tracking-tight leading-none text-on-surface truncate">
+          <div className="flex items-center gap-2 min-w-0 flex-1 md:flex-none overflow-hidden">
+            <img src="/icon.svg" alt="Retro Arcade" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-md shrink-0" />
+            <div className="min-w-0 overflow-hidden">
+              <h1 className="font-headline text-sm sm:text-lg font-bold tracking-tight leading-none text-white truncate">
                 NAS Retro Arcade
               </h1>
-              <p className="font-label text-[10px] text-secondary whitespace-nowrap mt-1">
-                10 机种 · NAS 云库
+              <p className="font-label text-[10px] text-[#7dd3fc] truncate mt-1">
+                10机种 · 18小游戏
               </p>
             </div>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 rounded-xl bg-surface-container-lowest/60 p-1">
+          <nav className="hidden md:flex items-center gap-1 rounded-xl bg-[#161c2c] border border-white/15 p-1">
             {(
               [
-                { id: 'library', label: '游戏库', icon: Gamepad2 },
-                { id: 'netplay', label: '联机大厅', icon: Globe },
-                { id: 'cache', label: '离线缓存', icon: CloudDownload },
+                { id: 'library', label: '复古库', icon: Gamepad2 },
+                { id: 'minigames', label: '小游戏对战', icon: Swords },
+                { id: 'netplay', label: '街机联机', icon: Globe },
+                { id: 'cache', label: '缓存', icon: CloudDownload },
                 { id: 'admin', label: '管理', icon: Shield },
               ] as const
             ).map((item) => {
@@ -409,8 +428,8 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setNavTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                    active ? 'bg-indigo-brand text-white shadow' : 'text-on-surface-variant hover:text-on-surface'
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                    active ? 'bg-[#4f46e5] text-white shadow' : 'text-[#cbd5e1] hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -420,43 +439,47 @@ export default function App() {
             })}
           </nav>
 
-          {/* Action Cluster (Stitch QA: compact mobile profile pill + Upload ROM CTA + BGM toggle) */}
+          {/* Action Cluster (High-Contrast Text & Crisp Borders on Every Screen Width) */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => {
-                const next = !bgmEnabled;
-                setBgmEnabled(next);
-                lobbyBgm.setEnabled(next);
-                showToast(next ? '🎵 复古大厅背景音乐已开启' : '🔇 已关闭大厅背景音乐');
-              }}
-              className={`btn-press p-2 rounded-xl border transition ${
-                bgmEnabled
-                  ? 'bg-indigo-brand/20 border-primary/40 text-secondary'
-                  : 'bg-surface-container-high border-outline-variant/30 text-outline'
-              }`}
-              title="大厅复古配乐开关"
-            >
-              <Music className="w-4 h-4" />
-            </button>
+            {navTab !== 'minigames' && (
+              <button
+                onClick={() => {
+                  const next = !bgmEnabled;
+                  setBgmEnabled(next);
+                  lobbyBgm.setEnabled(next);
+                  showToast(next ? '🎵 复古大厅背景音乐已开启' : '🔇 已关闭大厅背景音乐');
+                }}
+                className={`btn-press p-2 rounded-xl border transition ${
+                  bgmEnabled
+                    ? 'bg-[#4f46e5]/30 border-[#818cf8]/60 text-[#7dd3fc]'
+                    : 'bg-[#1f2638] border-white/20 text-[#cbd5e1]'
+                }`}
+                title="大厅复古配乐开关"
+              >
+                <Music className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               onClick={() => setShowProfileModal(true)}
-              className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-surface-container-high/90 border border-outline-variant/35 px-2.5 py-1.5 text-xs font-semibold text-on-surface"
+              className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-[#1f2638] border border-white/25 px-2.5 py-2 text-xs font-bold text-white"
             >
               <span>{profile?.avatar || '🕹️'}</span>
-              <span className="max-w-[56px] sm:max-w-[84px] truncate">{profile?.nickname || '玩家'}</span>
+              <span className="max-w-[52px] sm:max-w-[84px] truncate">{profile?.nickname || '玩家'}</span>
             </button>
 
             <button
               onClick={() => setShowUploadModal(true)}
-              className="btn-press inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-indigo-brand to-primary-container px-3 py-2 text-xs font-bold text-white shadow-md shadow-indigo-brand/30"
+              className="btn-press inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] border border-white/15 px-2.5 sm:px-3 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/30"
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">上传 ROM</span>
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">上传</span>
+              <span className="hidden sm:inline">上传 ROM</span>
             </button>
           </div>
         </div>
       </header>
+      )}
 
       {/* PWA Update Banner */}
       {swNeedRefresh && (
@@ -471,9 +494,27 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 pt-4">
-        {navTab === 'library' && (
+      {/* Main Content (no z-index stacking context so child z-50 modals cleanly sit above z-30 header/bottom nav) */}
+      <main
+        className={
+          miniGameFullscreen
+            ? 'relative flex-1 w-full flex flex-col'
+            : 'relative flex-1 max-w-5xl w-full mx-auto px-4 pt-4'
+        }
+      >
+        {profile && (
+          <MiniGamesSection
+            profile={profile}
+            isVisible={navTab === 'minigames'}
+            pendingJoinCode={pendingMiniJoinCode}
+            onClearPendingJoinCode={clearPendingMiniJoinCode}
+            onToast={showToast}
+            onFullscreenChange={setMiniGameFullscreen}
+            onRoomCountChange={setMiniRoomCount}
+          />
+        )}
+
+        {!miniGameFullscreen && navTab === 'library' && (
           <LibraryView
             roms={roms}
             cachedRomKeys={cachedKeys}
@@ -500,7 +541,7 @@ export default function App() {
           />
         )}
 
-        {navTab === 'netplay' && profile && (
+        {!miniGameFullscreen && navTab === 'netplay' && profile && (
           <NetplayLobbyView
             me={profile}
             onlineCount={onlineCount}
@@ -536,9 +577,9 @@ export default function App() {
           />
         )}
 
-        {navTab === 'cache' && <CacheView onChanged={refreshCachedBlobs} />}
+        {!miniGameFullscreen && navTab === 'cache' && <CacheView onChanged={refreshCachedBlobs} />}
 
-        {navTab === 'admin' && (
+        {!miniGameFullscreen && navTab === 'admin' && (
           <AdminView
             adminEnabled={adminEnabled}
             adminUnlocked={adminUnlocked}
@@ -548,14 +589,16 @@ export default function App() {
         )}
       </main>
 
-      {/* Stitch Mobile Bottom Navigation Bar (Borderless Frosted Glass) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container/85 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-lg mx-auto grid grid-cols-4 px-2 py-1.5">
+      {/* Mobile Bottom Navigation Bar (5 Clean Tabs: Retro Library, Mini-Games, Netplay, Cache, Admin) */}
+      {!miniGameFullscreen && (
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d1220]/95 backdrop-blur-xl border-t border-white/12 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-lg mx-auto grid grid-cols-5 px-1 py-1.5">
           {(
             [
-              { id: 'library', label: '游戏库', icon: Gamepad2 },
-              { id: 'netplay', label: '联机大厅', icon: Globe, pulse: rooms.length > 0 },
-              { id: 'cache', label: '离线缓存', icon: CloudDownload },
+              { id: 'library', label: '复古库', icon: Gamepad2 },
+              { id: 'minigames', label: '小游戏', icon: Swords, pulse: miniRoomCount > 0 },
+              { id: 'netplay', label: '街机联机', icon: Globe, pulse: rooms.length > 0 },
+              { id: 'cache', label: '缓存', icon: CloudDownload },
               { id: 'admin', label: '管理', icon: Shield },
             ] as const
           ).map((item) => {
@@ -565,12 +608,12 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setNavTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl text-[10px] font-semibold transition ${
-                  active ? 'bg-indigo-brand/20 text-primary' : 'text-on-surface-variant'
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl text-[10px] font-bold transition ${
+                  active ? 'bg-[#4f46e5]/30 text-white' : 'text-[#cbd5e1]'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-indigo-brand to-secondary" />
+                  <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#22d3ee]" />
                 )}
                 <span className="relative">
                   <Icon className="w-5 h-5" />
@@ -584,6 +627,7 @@ export default function App() {
           })}
         </div>
       </nav>
+      )}
 
       {/* Modals */}
       {showProfileModal && (

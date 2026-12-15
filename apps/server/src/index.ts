@@ -12,16 +12,42 @@ import { Server as SocketIOServer } from 'socket.io';
 import {
   CORES,
   detectPlatformFromFile,
+  GAME_CATALOG,
+  getGameManifest,
   PLATFORMS,
   PLATFORM_MAP,
   type AuthStatus,
+  type BuiltinGameId,
   type PlatformId,
 } from '@retro-arcade/shared';
 import { loadConfig, type ArcadeConfig } from './config.js';
 import { ADMIN_COOKIE, AuthService, UNLOCK_COOKIE } from './auth.js';
 import { ArcadeDatabase } from './db.js';
-import { getOrFetchCoreFile, isValidCoreFileName, listCoreCacheStatus } from './cores.js';
+import { CORE_MIRRORS, ensureCoreExtracted, getOrFetchCoreFile, isValidCoreFileName, listCoreCacheStatus } from './cores.js';
 import { NetplayHub } from './netplayHub.js';
+import { ensureCustomGamesReadme, resolveCustomGameFile, scanCustomGames } from './minigames/customGames.js';
+import { RoomManager } from './minigames/roomManager.js';
+import { registerAllBuiltinGames } from './minigames/games/registerAll.js';
+
+const CUSTOM_MIME_MAP: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+};
 
 const CURRENT_FILE =
   typeof import.meta !== 'undefined' && import.meta.url ? fileURLToPath(import.meta.url) : '';
@@ -43,6 +69,7 @@ export interface RetroArcadeServerHandle {
   io: SocketIOServer;
   db: ArcadeDatabase;
   hub: NetplayHub;
+  miniRooms: RoomManager;
   config: ArcadeConfig;
   close(): Promise<void>;
 }
@@ -51,6 +78,8 @@ export async function createRetroArcadeServer(
   overrides: Partial<ArcadeConfig> = {}
 ): Promise<RetroArcadeServerHandle> {
   const config = loadConfig(overrides);
+  ensureCustomGamesReadme(config.customGamesDir);
+  registerAllBuiltinGames();
   const db = new ArcadeDatabase(config.dbPath);
   const auth = new AuthService(config);
 
@@ -80,6 +109,8 @@ export async function createRetroArcadeServer(
   });
 
   const hub = new NetplayHub(io, db);
+  const miniIo = io.of('/minigames');
+  const miniRooms = new RoomManager(miniIo, db, config);
 
   const getIp = (req: { ip?: string; headers: Record<string, unknown> }): string => {
     const fwd = req.headers['x-forwarded-for'];
@@ -93,9 +124,11 @@ export async function createRetroArcadeServer(
     version: config.appVersion,
     mode: config.runtimeMode,
     storageDriver: db.driver,
-    onlineCount: hub.getOnlineCount(),
-    activeRoomCount: hub.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
+    miniGameRoomCount: miniRooms.getActiveRoomCount(),
     romCount: db.getRomCount(),
+    miniGameCount: GAME_CATALOG.length,
   }));
 
   app.get('/api/server/info', async () => ({
@@ -105,8 +138,9 @@ export async function createRetroArcadeServer(
     version: config.appVersion,
     passcodeRequired: auth.isPasscodeRequired(),
     lanAddresses: getLanIpv4Addresses(),
-    onlineCount: hub.getOnlineCount(),
-    activeRoomCount: hub.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
+    miniGameRoomCount: miniRooms.getActiveRoomCount(),
     romCount: db.getRomCount(),
   }));
 
@@ -116,8 +150,8 @@ export async function createRetroArcadeServer(
     adminEnabled: auth.isAdminEnabled(),
     adminUnlocked: auth.isRequestAdmin(req),
     appVersion: config.appVersion,
-    onlineCount: hub.getOnlineCount(),
-    activeRoomCount: hub.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
     romCount: db.getRomCount(),
   }));
 
@@ -192,7 +226,8 @@ export async function createRetroArcadeServer(
     ok: true,
     platforms: PLATFORMS,
     cores: Object.values(CORES),
-    coreCache: listCoreCacheStatus(config.coresDir),
+    coreCache: listCoreCacheStatus(config.coresDir, config.bundledCoresDir),
+    mirrors: CORE_MIRRORS,
   }));
 
   app.get<{ Querystring: { platform?: string; q?: string; favorite?: string } }>(
@@ -391,35 +426,36 @@ export async function createRetroArcadeServer(
     ok: db.deleteCheat(req.params.id),
   }));
 
-  // ================= Local Libretro WASM Cores (Zero Overseas CDN Lock-In) =================
+  // ================= Local Libretro WASM Cores (Bundled Offline + China Domestic Mirrors) =================
   app.get('/api/cores/status', { preHandler: requireUnlocked }, async () => ({
     ok: true,
-    cores: listCoreCacheStatus(config.coresDir),
+    cores: listCoreCacheStatus(config.coresDir, config.bundledCoresDir),
+    mirrors: CORE_MIRRORS,
   }));
 
-  app.post<{ Body: { coreIds?: string[] } }>('/api/cores/prefetch', { preHandler: requireUnlocked }, async (req) => {
+  app.post<{ Body: { coreIds?: string[]; mirror?: string } }>('/api/cores/prefetch', { preHandler: requireUnlocked }, async (req) => {
     const requested = Array.isArray(req.body?.coreIds) && req.body.coreIds.length > 0
       ? req.body.coreIds.filter((id) => Boolean(CORES[id]))
       : Object.keys(CORES);
+    const preferredMirror = typeof req.body?.mirror === 'string' ? req.body.mirror.trim() : undefined;
 
-    const results: Array<{ id: string; ok: boolean; error?: string }> = [];
+    const results: Array<{ id: string; ok: boolean; source?: string; error?: string }> = [];
     for (const id of requested) {
       try {
-        await getOrFetchCoreFile(config.coresDir, `${id}.js`);
-        await getOrFetchCoreFile(config.coresDir, `${id}.wasm`);
-        results.push({ id, ok: true });
+        const res = await ensureCoreExtracted(config.coresDir, config.bundledCoresDir, id, preferredMirror);
+        results.push({ id, ok: true, source: res.source });
       } catch (err) {
         results.push({ id, ok: false, error: err instanceof Error ? err.message : String(err) });
       }
     }
-    return { ok: true, results, cores: listCoreCacheStatus(config.coresDir) };
+    return { ok: true, results, cores: listCoreCacheStatus(config.coresDir, config.bundledCoresDir) };
   });
 
-  app.get<{ Params: { file: string } }>('/api/cores/:file', { preHandler: requireUnlocked }, async (req, reply) => {
+  app.get<{ Params: { file: string }; Querystring: { mirror?: string } }>('/api/cores/:file', { preHandler: requireUnlocked }, async (req, reply) => {
     const parsed = isValidCoreFileName(req.params.file);
     if (!parsed) return reply.code(400).send({ ok: false, error: '不支持的核心文件名' });
     try {
-      const buf = await getOrFetchCoreFile(config.coresDir, req.params.file);
+      const buf = await getOrFetchCoreFile(config.coresDir, config.bundledCoresDir, req.params.file, req.query.mirror);
       reply.header('Content-Type', parsed.ext === 'js' ? 'application/javascript; charset=utf-8' : 'application/wasm');
       reply.header('Cache-Control', 'public, max-age=31536000, immutable');
       return reply.send(buf);
@@ -471,6 +507,185 @@ export async function createRetroArcadeServer(
 
   app.delete<{ Params: { code: string } }>('/api/admin/rooms/:code', { preHandler: requireAdmin }, async (req) => ({
     ok: hub.closeRoom(req.params.code, '房间已被管理员关闭'),
+  }));
+
+  // ================= Integrated Mini-Games Battle Hub APIs (/api/minigames/*) =================
+  app.get('/api/minigames/catalog', { preHandler: requireUnlocked }, async () => ({
+    ok: true,
+    builtin: GAME_CATALOG,
+    custom: scanCustomGames(config.customGamesDir),
+  }));
+
+  app.get('/api/minigames/rooms', { preHandler: requireUnlocked }, async () => ({
+    ok: true,
+    ...miniRooms.getLobbyStats(),
+  }));
+
+  app.post<{
+    Body: {
+      gameId?: string;
+      score?: number;
+      clientRecordId?: string;
+      meta?: Record<string, unknown>;
+      createdAt?: number;
+    };
+  }>('/api/minigames/scores/solo', { preHandler: requireUnlocked }, async (req, reply) => {
+    const playerToken = typeof req.headers['x-player-token'] === 'string' ? req.headers['x-player-token'] : '';
+    const player = db.getPlayerByToken(playerToken);
+    if (!player) return reply.code(401).send({ ok: false, error: '请先设置玩家昵称' });
+
+    const gameId = String(req.body?.gameId ?? '').trim();
+    const score = Number(req.body?.score);
+    if (!gameId || !Number.isFinite(score) || score < 0) {
+      return reply.code(400).send({ ok: false, error: '无效的分数数据' });
+    }
+    const entry = db.submitSoloScore({
+      clientRecordId: req.body?.clientRecordId,
+      gameId,
+      player,
+      score,
+      meta: req.body?.meta,
+      createdAt: req.body?.createdAt,
+    });
+    return { ok: true, entry };
+  });
+
+  app.post<{
+    Body: {
+      items?: Array<{
+        gameId: string;
+        score: number;
+        clientRecordId?: string;
+        meta?: Record<string, unknown>;
+        createdAt?: number;
+      }>;
+    };
+  }>('/api/minigames/scores/solo/batch', { preHandler: requireUnlocked }, async (req, reply) => {
+    const playerToken = typeof req.headers['x-player-token'] === 'string' ? req.headers['x-player-token'] : '';
+    const player = db.getPlayerByToken(playerToken);
+    if (!player) return reply.code(401).send({ ok: false, error: '请先设置玩家昵称' });
+
+    const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 100) : [];
+    const synced: string[] = [];
+    for (const item of items) {
+      if (!item?.gameId || !Number.isFinite(Number(item.score)) || Number(item.score) < 0) continue;
+      db.submitSoloScore({
+        clientRecordId: item.clientRecordId,
+        gameId: String(item.gameId),
+        player,
+        score: Number(item.score),
+        meta: item.meta,
+        createdAt: item.createdAt,
+      });
+      if (item.clientRecordId) synced.push(item.clientRecordId);
+    }
+    return { ok: true, syncedCount: items.length, syncedIds: synced };
+  });
+
+  app.get<{ Params: { gameId: string }; Querystring: { scope?: string } }>(
+    '/api/minigames/leaderboard/:gameId',
+    { preHandler: requireUnlocked },
+    async (req) => {
+      const gameId = req.params.gameId;
+      const scope = req.query.scope === 'today' ? 'today' : 'all';
+      const manifest = getGameManifest(gameId);
+      const custom = scanCustomGames(config.customGamesDir).find((g) => g.id === gameId);
+      const direction = manifest?.scoreDirection ?? custom?.scoreDirection ?? 'higher';
+      const entries = db.getSoloLeaderboard({ gameId, scope, direction, limit: 30 });
+      return { ok: true, gameId, scope, direction, entries };
+    }
+  );
+
+  app.get<{ Querystring: { gameId?: string; limit?: string } }>(
+    '/api/minigames/matches',
+    { preHandler: requireUnlocked },
+    async (req) => {
+      const limit = Number(req.query.limit ?? 30);
+      return {
+        ok: true,
+        matches: db.getRecentMatches(Number.isFinite(limit) ? limit : 30, req.query.gameId || undefined),
+      };
+    }
+  );
+
+  app.get<{ Params: { slug: string; '*': string } }>(
+    '/custom-games/:slug/*',
+    { preHandler: requireUnlocked },
+    async (req, reply) => {
+      const filePath = resolveCustomGameFile(config.customGamesDir, req.params.slug, req.params['*'] || 'index.html');
+      if (!filePath) return reply.code(404).send('Not Found');
+      const ext = path.extname(filePath).toLowerCase();
+      reply.type(CUSTOM_MIME_MAP[ext] ?? 'application/octet-stream');
+      return reply.send(fs.createReadStream(filePath));
+    }
+  );
+
+  app.get<{ Querystring: { type?: string } }>('/api/minigames/admin/words', { preHandler: requireAdmin }, async (req) => {
+    const bankType = req.query.type === 'undercover' ? 'undercover' : 'draw';
+    return { ok: true, items: db.listWords(bankType) };
+  });
+
+  app.post<{ Body: { bankType?: 'draw' | 'undercover'; category?: string; primaryText?: string; secondaryText?: string } }>(
+    '/api/minigames/admin/words',
+    { preHandler: requireAdmin },
+    async (req, reply) => {
+      const bankType = req.body?.bankType === 'undercover' ? 'undercover' : 'draw';
+      const primaryText = String(req.body?.primaryText ?? '').trim();
+      const secondaryText = String(req.body?.secondaryText ?? '').trim();
+      if (!primaryText) return reply.code(400).send({ ok: false, error: '词条不能为空' });
+      if (bankType === 'undercover' && !secondaryText) {
+        return reply.code(400).send({ ok: false, error: '谁是卧底词条需要同时填写平民词和卧底词' });
+      }
+      const item = db.addWord({
+        bankType,
+        category: String(req.body?.category ?? '自定义'),
+        primaryText,
+        secondaryText,
+      });
+      return { ok: true, item };
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>('/api/minigames/admin/words/:id', { preHandler: requireAdmin }, async (req) => ({
+    ok: db.deleteWord(Number(req.params.id)),
+  }));
+
+  app.get('/api/minigames/admin/quiz', { preHandler: requireAdmin }, async () => ({
+    ok: true,
+    items: db.listQuizQuestions(),
+  }));
+
+  app.post<{ Body: { category?: string; question?: string; options?: string[]; answerIndex?: number } }>(
+    '/api/minigames/admin/quiz',
+    { preHandler: requireAdmin },
+    async (req, reply) => {
+      const question = String(req.body?.question ?? '').trim();
+      const opts = Array.isArray(req.body?.options) ? req.body.options.map((s) => String(s).trim()) : [];
+      if (!question || opts.length !== 4 || opts.some((o) => !o)) {
+        return reply.code(400).send({ ok: false, error: '请填写完整题目和 4 个非空选项' });
+      }
+      const item = db.addQuizQuestion({
+        category: String(req.body?.category ?? '自定义'),
+        question,
+        options: [opts[0], opts[1], opts[2], opts[3]],
+        answerIndex: Number(req.body?.answerIndex ?? 0),
+      });
+      return { ok: true, item };
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>('/api/minigames/admin/quiz/:id', { preHandler: requireAdmin }, async (req) => ({
+    ok: db.deleteQuizQuestion(Number(req.params.id)),
+  }));
+
+  app.get('/api/minigames/admin/rooms', { preHandler: requireAdmin }, async () => ({
+    ok: true,
+    rooms: miniRooms.listAllRooms(),
+    customGames: scanCustomGames(config.customGamesDir),
+  }));
+
+  app.delete<{ Params: { code: string } }>('/api/minigames/admin/rooms/:code', { preHandler: requireAdmin }, async (req) => ({
+    ok: miniRooms.forceCloseRoom(req.params.code),
   }));
 
   // ================= Socket.IO Netplay Signaling =================
@@ -544,6 +759,98 @@ export async function createRetroArcadeServer(
     });
   });
 
+  // ================= Socket.IO Mini-Games Battle Namespace (/minigames) =================
+  miniIo.use((socket, next) => {
+    const cookies = auth.parseCookieHeader(socket.handshake.headers.cookie);
+    const unlockToken =
+      (typeof socket.handshake.auth?.unlockToken === 'string' ? socket.handshake.auth.unlockToken : undefined) ??
+      cookies[UNLOCK_COOKIE];
+    if (!auth.isUnlockTokenValid(unlockToken)) return next(new Error('PASSCODE_REQUIRED'));
+
+    const playerToken = typeof socket.handshake.auth?.playerToken === 'string' ? socket.handshake.auth.playerToken : '';
+    const player = db.getPlayerByToken(playerToken);
+    if (!player) return next(new Error('PROFILE_REQUIRED'));
+    socket.data.player = player;
+    next();
+  });
+
+  miniIo.on('connection', (socket) => {
+    const player = socket.data.player as { id: string; nickname: string; avatar: string };
+    miniRooms.registerSocket(socket, player);
+
+    socket.on('lobby:subscribe', (ack?: (res: unknown) => void) => {
+      ack?.({ ok: true, ...miniRooms.getLobbyStats(), currentRoomCode: miniRooms.getPlayerCurrentRoomCode(player.id) });
+    });
+
+    socket.on(
+      'room:create',
+      (
+        payload: { gameId: BuiltinGameId; isPublic?: boolean; options?: Record<string, string | number | boolean> },
+        ack?: (res: unknown) => void
+      ) => {
+        const latest = miniRooms.getPlayerForSocket(socket.id) ?? player;
+        ack?.(miniRooms.createRoom(socket, latest, payload));
+      }
+    );
+
+    socket.on(
+      'room:join',
+      (payload: { code: string; spectate?: boolean }, ack?: (res: unknown) => void) => {
+        const latest = miniRooms.getPlayerForSocket(socket.id) ?? player;
+        ack?.(miniRooms.joinRoom(socket, latest, String(payload?.code ?? ''), Boolean(payload?.spectate)));
+      }
+    );
+
+    socket.on('room:leave', (ack?: (res: unknown) => void) => {
+      miniRooms.leaveRoom(player.id, true);
+      ack?.({ ok: true });
+    });
+
+    socket.on('room:ready', (ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.toggleReady(player.id));
+    });
+
+    socket.on(
+      'room:options',
+      (payload: { isPublic?: boolean; options?: Record<string, string | number | boolean> }, ack?: (res: unknown) => void) => {
+        ack?.(miniRooms.updateRoomOptions(player.id, payload ?? {}));
+      }
+    );
+
+    socket.on('room:addBot', (ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.addBot(player.id));
+    });
+
+    socket.on('room:kick', (payload: { targetId: string }, ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.kickPlayer(player.id, String(payload?.targetId ?? '')));
+    });
+
+    socket.on('room:start', (ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.startGame(player.id));
+    });
+
+    socket.on('room:reset', (ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.resetToWaiting(player.id));
+    });
+
+    socket.on('game:action', (action: Record<string, unknown>, ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.handleGameAction(player.id, action ?? {}));
+    });
+
+    socket.on('room:chat', (payload: { text: string }, ack?: (res: unknown) => void) => {
+      ack?.(miniRooms.sendQuickChat(player.id, String(payload?.text ?? '')));
+    });
+
+    socket.on('player:refresh', (payload: { nickname: string; avatar: string }) => {
+      const updated = { ...player, nickname: payload.nickname, avatar: payload.avatar };
+      miniRooms.updateSocketPlayer(socket, updated);
+    });
+
+    socket.on('disconnect', () => {
+      miniRooms.unregisterSocket(socket);
+    });
+  });
+
   // ================= Static PWA Web Assets =================
   const webDistDir = config.webDistDir ?? path.resolve(CURRENT_DIR, '../../web/dist');
   if (fs.existsSync(webDistDir)) {
@@ -553,7 +860,12 @@ export async function createRetroArcadeServer(
       wildcard: false,
       cacheControl: false,
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('sw.js') || filePath.endsWith('index.html') || filePath.endsWith('manifest.webmanifest')) {
+        if (
+          filePath.endsWith('sw.js') ||
+          filePath.endsWith('index.html') ||
+          filePath.endsWith('manifest.webmanifest') ||
+          filePath.endsWith('game-chunks.json')
+        ) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -563,7 +875,12 @@ export async function createRetroArcadeServer(
 
     app.setNotFoundHandler((req, reply) => {
       const cleanPath = req.url.split('?')[0];
-      if (cleanPath.startsWith('/api/') || cleanPath.startsWith('/socket.io/') || path.extname(cleanPath) !== '') {
+      if (
+        cleanPath.startsWith('/api/') ||
+        cleanPath.startsWith('/socket.io/') ||
+        cleanPath.startsWith('/custom-games/') ||
+        path.extname(cleanPath) !== ''
+      ) {
         return reply.code(404).send({ ok: false, error: 'Not Found' });
       }
       reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -576,9 +893,11 @@ export async function createRetroArcadeServer(
     io,
     db,
     hub,
+    miniRooms,
     config,
     async close() {
       hub.destroy();
+      miniRooms.destroy();
       await io.close();
       await app.close();
       db.close();

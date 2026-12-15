@@ -63,11 +63,24 @@ jobs:
           unzip -q /tmp/nodejs-mobile-android.zip "bin/arm64-v8a/*" "bin/armeabi-v7a/*" "include/*" -d apps/android/app/libnode
           rm -f /tmp/nodejs-mobile-android.zip
 
-      - name: Bundle server + Stitch web UI & launcher icons into Android project
+      - name: Cache bundled full-platform Libretro WASM cores (24 MB)
+        id: cache-cores
+        uses: actions/cache@v4
+        with:
+          path: bundled-cores
+          key: libretro-wasm-cores-v1.22.2-v1
+
+      - name: Download all 9 Libretro WASM cores for 100% offline play
+        if: steps.cache-cores.outputs.cache-hit != 'true'
+        run: node scripts/download-cores.mjs bundled-cores
+
+      - name: Bundle server + Stitch web UI + offline cores & launcher icons into Android project
         run: |
           mkdir -p apps/android/app/src/main/assets/nodejs-project/web-dist
+          mkdir -p apps/android/app/src/main/assets/nodejs-project/bundled-cores
           cp apps/server/dist-mobile/server-bundle.cjs apps/android/app/src/main/assets/nodejs-project/server-bundle.cjs
           cp -r apps/web/dist/* apps/android/app/src/main/assets/nodejs-project/web-dist/
+          cp bundled-cores/*.zip apps/android/app/src/main/assets/nodejs-project/bundled-cores/
           mkdir -p apps/android/app/src/main/res/mipmap-xxxhdpi
           cp apps/web/public/icon-512.png apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           cp apps/web/public/icon-512.png apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
@@ -110,7 +123,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           fi
-          NOTES="NAS Retro Arcade 怀旧复古云游戏厅配套 Android S+C APK（独立内嵌服务端 + 客户端互通 + 原生文件选择器导入 ROM/BIOS + WebRTC 局域网/热点多人联机 + 纯离线掌机模式）。"
+          NOTES="NAS Retro Arcade v1.1.0 配套 Android S+C APK：内置全平台 9 大 Libretro WASM 核心（24MB 离线直玩 FC/SFC/GB/GBC/GBA/MD/SMS/GG/街机/PS1）+ 集成 18 款多人小游戏对战板块 + 修复顶栏按钮文字清晰度 + 独立内嵌服务端与网页端 100% 互通。"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" nas-retro-arcade-android.apk --clobber
           else

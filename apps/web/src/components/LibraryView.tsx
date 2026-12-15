@@ -96,8 +96,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           onClick={() => setPlatform('all')}
           className={`btn-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
             platform === 'all'
-              ? 'bg-indigo-brand text-white shadow-md shadow-indigo-brand/30'
-              : 'bg-surface-container-high/80 text-on-surface-variant border border-outline-variant/25'
+              ? 'bg-[#4f46e5] text-white shadow-md shadow-indigo-brand/30 border border-white/15'
+              : 'bg-[#1c2233] text-[#e2e8f0] border border-white/15 hover:text-white'
           }`}
         >
           <span>全部机种</span>
@@ -113,8 +113,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               onClick={() => setPlatform(p.id)}
               className={`btn-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                 active
-                  ? 'bg-surface-bright text-on-surface ring-1 ring-secondary/70 shadow-md'
-                  : 'bg-surface-container-high/75 text-on-surface-variant border border-outline-variant/25 hover:text-on-surface'
+                  ? 'bg-[#2a324a] text-white ring-1 ring-secondary/80 shadow-md'
+                  : 'bg-[#1c2233] text-[#e2e8f0] border border-white/15 hover:text-white'
               }`}
             >
               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.badgeColor }} />
@@ -197,7 +197,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     e.stopPropagation();
                     onQuickPlay(lastPlayedRom);
                   }}
-                  className="btn-press inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-brand to-primary-container px-4 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   继续
@@ -240,7 +240,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             <div className="flex items-center justify-center gap-2.5 flex-wrap">
               <button
                 onClick={onOpenUpload}
-                className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-brand to-primary-container px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
+                className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
               >
                 <Upload className="w-4 h-4" />
                 上传 ROM / 本地直玩

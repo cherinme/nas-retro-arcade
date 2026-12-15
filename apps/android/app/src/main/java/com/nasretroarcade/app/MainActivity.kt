@@ -20,7 +20,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONArray
@@ -89,6 +93,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        val rootView = findViewById<View>(R.id.mainRoot)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         bindViews()
         loadPrefs()
@@ -198,6 +213,8 @@ class MainActivity : AppCompatActivity() {
         panelClient.visibility = if (isHostTab) View.GONE else View.VISIBLE
         tabHostBtn.setBackgroundResource(if (isHostTab) R.drawable.bg_button_primary else R.drawable.bg_button_secondary)
         tabClientBtn.setBackgroundResource(if (!isHostTab) R.drawable.bg_button_primary else R.drawable.bg_button_secondary)
+        tabHostBtn.setTextColor(if (isHostTab) 0xFFFFFFFF.toInt() else 0xFFE2E8F0.toInt())
+        tabClientBtn.setTextColor(if (!isHostTab) 0xFFFFFFFF.toInt() else 0xFFE2E8F0.toInt())
     }
 
     private fun startEmbeddedServer(loopbackOverride: Boolean?, autoOpenWhenReady: Boolean) {
@@ -376,13 +393,14 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until arr.length()) {
             val url = arr.optString(i)
             if (url.isBlank()) continue
-            savedServersContainer.addView(Button(this).apply {
+            savedServersContainer.addView(AppCompatButton(this).apply {
                 text = "🕹️ $url"
                 isAllCaps = false
-                setTextColor(0xFFDFE2F0.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
                 textSize = 13f
+                stateListAnimator = null
                 setBackgroundResource(R.drawable.bg_button_secondary)
-                setPadding(28, 18, 28, 18)
+                setPadding(28, 20, 28, 20)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT

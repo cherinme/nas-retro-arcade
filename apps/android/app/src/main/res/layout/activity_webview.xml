@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/webviewRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#070B14">
@@ -9,51 +10,68 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- High-Contrast Top Utility Bar (AppCompatButton prevents Material3 tint override & 24dp text clipping) -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:background="#0A0E17"
+            android:layout_height="46dp"
+            android:background="#0D1220"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnBackLauncher"
                 android:layout_width="wrap_content"
-                android:layout_height="24dp"
-                android:background="@drawable/bg_button_secondary"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_button_topbar"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:paddingHorizontal="10dp"
+                android:minHeight="34dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:stateListAnimator="@null"
                 android:text="⚡ S/C模式"
                 android:textAllCaps="false"
-                android:textColor="#DFE2F0"
-                android:textSize="10sp" />
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/txtModeBadge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginHorizontal="10dp"
                 android:layout_weight="1"
                 android:ellipsize="middle"
                 android:singleLine="true"
-                android:textColor="#5DE6FF"
-                android:textSize="11sp" />
+                android:textColor="#7DD3FC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnReload"
                 android:layout_width="wrap_content"
-                android:layout_height="24dp"
-                android:background="@drawable/bg_button_secondary"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_button_topbar"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:paddingHorizontal="10dp"
+                android:minHeight="34dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:stateListAnimator="@null"
                 android:text="刷新"
                 android:textAllCaps="false"
-                android:textColor="#DFE2F0"
-                android:textSize="10sp" />
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1E293B" />
 
         <WebView
             android:id="@+id/gameWebView"
@@ -76,7 +94,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="连接游戏厅服务端失败"
-            android:textColor="#DFE2F0"
+            android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -86,29 +104,38 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:textColor="#C7C4D7"
+            android:textColor="#CBD5E1"
             android:textSize="13sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnRetry"
             android:layout_width="220dp"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/bg_button_primary"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:stateListAnimator="@null"
             android:text="重试连接"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnReturnFromError"
             android:layout_width="220dp"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_button_secondary"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:stateListAnimator="@null"
             android:text="返回切换 S/C 模式"
             android:textAllCaps="false"
-            android:textColor="#C7C4D7" />
+            android:textColor="#F1F5F9"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
 </FrameLayout>

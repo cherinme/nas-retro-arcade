@@ -160,5 +160,13 @@ export interface CoreCacheInfo {
   name: string;
   jsCached: boolean;
   wasmCached: boolean;
+  bundled: boolean;
   totalBytes: number;
+}
+
+export interface CoreMirrorOption {
+  id: string;
+  label: string;
+  region: 'cn' | 'global';
+  baseUrl: string;
 }

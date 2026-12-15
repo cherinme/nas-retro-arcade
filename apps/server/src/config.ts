@@ -11,13 +11,17 @@ export interface ArcadeConfig {
   coversDir: string;
   savesDir: string;
   coresDir: string;
+  bundledCoresDir: string;
   biosDir: string;
+  customGamesDir: string;
   webDistDir?: string;
   dbPath: string;
   accessPasscode: string;
   adminPasscode: string;
   sessionSecret: string;
   maxUploadBytes: number;
+  roomIdleTimeoutMs: number;
+  reconnectGraceMs: number;
   appVersion: string;
   runtimeMode: 'docker' | 'android';
 }
@@ -50,14 +54,25 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
   const coversDir = path.join(dataDir, 'covers');
   const savesDir = path.join(dataDir, 'saves');
   const coresDir = path.join(dataDir, 'cores');
+  const defaultBundledCandidates = [
+    process.env.BUNDLED_CORES_DIR ? path.resolve(process.env.BUNDLED_CORES_DIR) : '',
+    path.resolve(process.cwd(), 'bundled-cores'),
+    '/app/bundled-cores',
+  ].filter(Boolean);
+  const detectedBundledCoresDir =
+    defaultBundledCandidates.find((dir) => fs.existsSync(dir)) ?? path.resolve(process.cwd(), 'bundled-cores');
+  const bundledCoresDir = path.resolve(overrides.bundledCoresDir ?? detectedBundledCoresDir);
   const biosDir = path.join(dataDir, 'bios');
+  const customGamesDir = path.join(dataDir, 'custom-games');
 
-  for (const dir of [dataDir, romsDir, libraryRomsDir, coversDir, savesDir, coresDir, biosDir]) {
+  for (const dir of [dataDir, romsDir, libraryRomsDir, coversDir, savesDir, coresDir, biosDir, customGamesDir]) {
     fs.mkdirSync(dir, { recursive: true });
   }
 
   const port = overrides.port ?? Number(process.env.PORT ?? 3000);
   const maxMb = Number(process.env.MAX_UPLOAD_MB ?? 128);
+  const roomIdleMinutes = Number(process.env.ROOM_IDLE_MINUTES ?? 15);
+  const disconnectGraceSec = Number(process.env.DISCONNECT_GRACE_SEC ?? 120);
 
   return {
     port: Number.isFinite(port) && port > 0 ? port : 3000,
@@ -68,14 +83,22 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     coversDir,
     savesDir,
     coresDir,
+    bundledCoresDir,
     biosDir,
+    customGamesDir,
     webDistDir: overrides.webDistDir ?? (process.env.WEB_DIST_DIR ? path.resolve(process.env.WEB_DIST_DIR) : undefined),
     dbPath: overrides.dbPath ?? path.join(dataDir, 'arcade.db'),
     accessPasscode: (overrides.accessPasscode ?? process.env.ACCESS_PASSCODE ?? '').trim(),
     adminPasscode: (overrides.adminPasscode ?? process.env.ADMIN_PASSCODE ?? '').trim(),
     sessionSecret: loadOrCreateSecret(dataDir, overrides.sessionSecret ?? process.env.SESSION_SECRET),
     maxUploadBytes: overrides.maxUploadBytes ?? Math.max(16, maxMb) * 1024 * 1024,
-    appVersion: '1.0.0',
+    roomIdleTimeoutMs:
+      overrides.roomIdleTimeoutMs ??
+      (Number.isFinite(roomIdleMinutes) && roomIdleMinutes > 0 ? roomIdleMinutes : 15) * 60_000,
+    reconnectGraceMs:
+      overrides.reconnectGraceMs ??
+      (Number.isFinite(disconnectGraceSec) && disconnectGraceSec > 0 ? disconnectGraceSec : 120) * 1000,
+    appVersion: '1.1.0',
     runtimeMode: overrides.runtimeMode ?? (process.env.RUNTIME_MODE === 'android' ? 'android' : 'docker'),
   };
 }

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#070B14"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
@@ -36,7 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="NAS Retro Arcade"
-                    android:textColor="#DFE2F0"
+                    android:textColor="#FFFFFF"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -44,42 +46,52 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="S+C 一体怀旧游戏厅 · 脱离 NAS 也能建库与 WebRTC 联机"
-                    android:textColor="#5DE6FF"
+                    android:text="S+C 一体怀旧游戏厅 · 10 机种街机 + 18 款小游戏联机对战"
+                    android:textColor="#7DD3FC"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Mode Switcher Tabs -->
+        <!-- Mode Switcher Tabs (AppCompatButton prevents Material3 backgroundTint override & inset clipping) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/tabClientBtn"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_primary"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="0dp"
+                android:stateListAnimator="@null"
                 android:text="🌐 C端 · 连NAS/好友"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/tabHostBtn"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_button_secondary"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="0dp"
+                android:stateListAnimator="@null"
                 android:text="📡 S端 · 手机做服务端"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="#F1F5F9"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -101,8 +113,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="连接 NAS 复古游戏厅或好友手机"
-                    android:textColor="#DFE2F0"
+                    android:text="连接 NAS 游戏厅或好友手机"
+                    android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -110,8 +122,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="与网页版 / iPhone Safari / Docker NAS 100% 互通，支持直接选手机本地 ROM 上传或免上传直玩"
-                    android:textColor="#C7C4D7"
+                    android:text="与网页版 / iPhone Safari / Docker NAS 100% 互通，支持怀旧 ROM 联机与 18 款内置小游戏对战"
+                    android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
                 <EditText
@@ -124,8 +136,8 @@
                     android:inputType="textUri"
                     android:paddingHorizontal="14dp"
                     android:singleLine="true"
-                    android:textColor="#DFE2F0"
-                    android:textColorHint="#908FA0"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#94A3B8"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -134,30 +146,37 @@
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
-                    <Button
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnConnectClient"
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
+                        android:layout_height="48dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="2"
                         android:background="@drawable/bg_button_primary"
-                        android:text="连接进入复古游戏厅"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:stateListAnimator="@null"
+                        android:text="连接进入游戏厅"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Button
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnScanQr"
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_secondary"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:stateListAnimator="@null"
                         android:text="📷 扫码"
                         android:textAllCaps="false"
-                        android:textColor="#5DE6FF"
-                        android:textSize="13sp" />
+                        android:textColor="#7DD3FC"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -174,7 +193,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
                     android:text="常用服务器（长按删除）"
-                    android:textColor="#C7C4D7"
+                    android:textColor="#E2E8F0"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -197,8 +216,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✈️ 纯离线复古掌机模式（脱离 NAS 与外网）"
-                    android:textColor="#DFE2F0"
+                    android:text="✈️ 纯离线复古掌机 + 小游戏模式（脱离 NAS 与外网）"
+                    android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -206,19 +225,22 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="一键启动本机回环复古引擎，导入手机里的 FC / SFC / GBA / MD / 街机 / PS1 ROM 即可离线畅玩并保留 4 槽即时存档与金手指！"
-                    android:textColor="#C7C4D7"
+                    android:text="一键启动本机回环服务，离线畅玩 FC / SFC / GBA / MD / 街机 / PS1 ROM 及 18 款小游戏（含 AI 陪练与 2048/俄罗斯方块/扫雷）！"
+                    android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnOfflineQuickPlay"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_button_secondary"
-                    android:text="一键启动本机离线怀旧掌机"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:stateListAnimator="@null"
+                    android:text="一键启动本机离线游戏厅"
                     android:textAllCaps="false"
-                    android:textColor="#5DE6FF"
+                    android:textColor="#7DD3FC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -242,8 +264,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="脱离 NAS · 手机独立做怀旧游戏服务端"
-                    android:textColor="#DFE2F0"
+                    android:text="脱离 NAS · 手机独立做游戏厅服务端"
+                    android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -251,8 +273,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="连同一 Wi-Fi 或开启手机热点，朋友用 iPhone 浏览器、安卓浏览器或本 APK 扫码即可访问你的 ROM 库、同步存档并 WebRTC 同屏联机！"
-                    android:textColor="#C7C4D7"
+                    android:text="连同一 Wi-Fi 或开启手机热点，朋友用 iPhone 浏览器、安卓浏览器或本 APK 扫码即可访问你的 ROM 库、同步存档、WebRTC 同屏联机或开 18 款小游戏对战房！"
+                    android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
                 <LinearLayout
@@ -272,7 +294,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="服务端口"
-                            android:textColor="#C7C4D7"
+                            android:textColor="#E2E8F0"
                             android:textSize="11sp" />
 
                         <EditText
@@ -284,7 +306,7 @@
                             android:inputType="number"
                             android:paddingHorizontal="12dp"
                             android:text="3001"
-                            android:textColor="#DFE2F0"
+                            android:textColor="#FFFFFF"
                             android:textSize="14sp" />
                     </LinearLayout>
 
@@ -299,7 +321,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="访问暗号（留空=扫码免密）"
-                            android:textColor="#C7C4D7"
+                            android:textColor="#E2E8F0"
                             android:textSize="11sp" />
 
                         <EditText
@@ -311,8 +333,8 @@
                             android:hint="可选暗号"
                             android:inputType="text"
                             android:paddingHorizontal="12dp"
-                            android:textColor="#DFE2F0"
-                            android:textColorHint="#908FA0"
+                            android:textColor="#FFFFFF"
+                            android:textColorHint="#94A3B8"
                             android:textSize="14sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -322,7 +344,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="管理后台口令（用于上传 BIOS 与管理房间）"
-                    android:textColor="#C7C4D7"
+                    android:textColor="#E2E8F0"
                     android:textSize="11sp" />
 
                 <EditText
@@ -335,8 +357,8 @@
                     android:inputType="text"
                     android:paddingHorizontal="12dp"
                     android:text="admin"
-                    android:textColor="#DFE2F0"
-                    android:textColorHint="#908FA0"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#94A3B8"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -345,16 +367,19 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="仅本机访问（离线掌机模式）"
-                    android:textColor="#C7C4D7"
+                    android:textColor="#E2E8F0"
                     android:textSize="12sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnStartStopHost"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="10dp"
                     android:background="@drawable/bg_button_primary"
-                    android:text="启动手机独立怀旧服务端"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:stateListAnimator="@null"
+                    android:text="启动手机独立游戏服务端"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
@@ -377,7 +402,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="运行中"
-                    android:textColor="#5DE6FF"
+                    android:textColor="#7DD3FC"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -386,7 +411,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="#DFE2F0"
+                    android:textColor="#FFFFFF"
                     android:textIsSelectable="true"
                     android:textSize="13sp" />
 
@@ -405,26 +430,33 @@
                     android:layout_marginTop="14dp"
                     android:orientation="horizontal">
 
-                    <Button
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnCopyHostUrl"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_secondary"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:stateListAnimator="@null"
                         android:text="复制地址"
                         android:textAllCaps="false"
-                        android:textColor="#DFE2F0"
-                        android:textSize="13sp" />
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                    <Button
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnEnterLocalHost"
                         android:layout_width="0dp"
                         android:layout_height="46dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1.5"
                         android:background="@drawable/bg_button_primary"
-                        android:text="本机进入怀旧大厅"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:stateListAnimator="@null"
+                        android:text="本机进入游戏大厅"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp"

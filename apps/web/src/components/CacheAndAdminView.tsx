@@ -1,10 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { CoreCacheInfo, NetplayRoomSummary } from '@retro-arcade/shared';
+import {
+  GAME_CATALOG,
+  GAME_MAP,
+  type CoreCacheInfo,
+  type CoreMirrorOption,
+  type NetplayRoomSummary,
+  type RoomSummary,
+} from '@retro-arcade/shared';
 import {
   CheckCircle2,
   CloudDownload,
   Cpu,
   FolderSync,
+  Gamepad2,
   HardDrive,
   Lock,
   Shield,
@@ -12,6 +20,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { api as miniApi } from '../minigames/lib/api';
+import { precacheAllGames, inspectGameCaches, type GameCacheStatus } from '../minigames/lib/pwaCache';
 import {
   clearAllCachedBlobs,
   deleteCachedBlob,
@@ -27,16 +37,24 @@ interface CacheViewProps {
 export const CacheView: React.FC<CacheViewProps> = ({ onChanged }) => {
   const [phoneBlobs, setPhoneBlobs] = useState<CachedBlobMeta[]>([]);
   const [nasCores, setNasCores] = useState<CoreCacheInfo[]>([]);
+  const [mirrors, setMirrors] = useState<CoreMirrorOption[]>([]);
+  const [selectedMirror, setSelectedMirror] = useState<string>('jsdmirror-cn');
+  const [customMirror, setCustomMirror] = useState<string>('');
+  const [miniStatuses, setMiniStatuses] = useState<Record<string, GameCacheStatus>>({});
+  const [cachingMini, setCachingMini] = useState(false);
   const [prefetching, setPrefetching] = useState(false);
   const [msg, setMsg] = useState('');
 
   const refresh = useCallback(async () => {
-    const [blobs, coresRes] = await Promise.all([
+    const [blobs, coresRes, miniCache] = await Promise.all([
       listCachedBlobs(),
-      api.getCoreStatus().catch(() => ({ ok: false, cores: [] })),
+      api.getCoreStatus().catch(() => ({ ok: false, cores: [], mirrors: [] })),
+      inspectGameCaches().catch(() => ({ statuses: {} as Record<string, GameCacheStatus> })),
     ]);
     setPhoneBlobs(blobs);
     setNasCores(coresRes.cores || []);
+    if (coresRes.mirrors && coresRes.mirrors.length > 0) setMirrors(coresRes.mirrors);
+    setMiniStatuses(miniCache.statuses || {});
     onChanged();
   }, [onChanged]);
 
@@ -45,15 +63,22 @@ export const CacheView: React.FC<CacheViewProps> = ({ onChanged }) => {
   }, [refresh]);
 
   const totalPhoneBytes = phoneBlobs.reduce((s, b) => s + b.bytes, 0);
-  const cachedNasCores = nasCores.filter((c) => c.jsCached && c.wasmCached).length;
+  const readyNasCores = nasCores.filter((c) => (c.jsCached && c.wasmCached) || c.bundled).length;
+  const cachedMiniCount = Object.values(miniStatuses).filter((s) => s.cached).length;
+  const activeMirror = selectedMirror === '__custom__' ? customMirror.trim() : selectedMirror;
 
   const handlePrefetchAll = async () => {
     setPrefetching(true);
-    setMsg('正在将全平台 Libretro WASM 核心缓存到 NAS 本地 /data/cores/...');
+    setMsg('正在将全平台 Libretro WASM 核心就绪到 NAS 本地 /data/cores/...');
     try {
-      const res = await api.prefetchCores();
+      const res = await api.prefetchCores(undefined, activeMirror || undefined);
       const okCount = res.results.filter((r) => r.ok).length;
-      setMsg(`已完成：${okCount}/${res.results.length} 个核心已本地化至 NAS`);
+      const failItem = res.results.find((r) => !r.ok);
+      setMsg(
+        okCount === res.results.length
+          ? `已完成：全部 ${okCount}/${res.results.length} 个核心已在本地就绪`
+          : `完成 ${okCount}/${res.results.length}（部分失败：${failItem?.error ?? '网络超时'}）`
+      );
       await refresh();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : '拉取失败');
@@ -70,58 +95,129 @@ export const CacheView: React.FC<CacheViewProps> = ({ onChanged }) => {
           <div>
             <h2 className="font-headline text-base font-bold text-on-surface flex items-center gap-2">
               <Cpu className="w-5 h-5 text-secondary" />
-              NAS 本地模拟器核心库 ({cachedNasCores}/{nasCores.length})
+              全平台模拟器核心库 ({readyNasCores}/{nasCores.length})
             </h2>
             <p className="text-xs text-on-surface-variant mt-1">
-              核心文件下载一次即永久保存在 NAS <code className="font-label text-secondary">/data/cores/</code>，局域网全员加载不依赖海外 CDN。
+              Docker 镜像与安卓 APK 已默认内置全部 9 大核心（断网可用）；在线更新或源码部署时自动优先走国内高速镜像源并持久化到 <code className="font-label text-secondary">/data/cores/</code>。
             </p>
           </div>
         </div>
 
+        {/* China Domestic Mirror Selector */}
+        {mirrors.length > 0 && (
+          <div className="space-y-2 rounded-xl bg-surface-container-lowest/70 border border-white/10 p-3">
+            <label className="block text-[11px] font-bold text-[#e2e8f0]">在线下载/补全镜像源（优先国内直连）</label>
+            <select
+              value={selectedMirror}
+              onChange={(e) => setSelectedMirror(e.target.value)}
+              className="w-full rounded-xl bg-[#161c2c] border border-white/20 px-3 py-2 text-xs text-white focus:border-secondary focus:outline-none"
+            >
+              {mirrors.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.region === 'cn' ? '🇨🇳 ' : '🌐 '}
+                  {m.label}
+                </option>
+              ))}
+              <option value="__custom__">⚙️ 自定义国内镜像源 URL...</option>
+            </select>
+            {selectedMirror === '__custom__' && (
+              <input
+                type="url"
+                value={customMirror}
+                onChange={(e) => setCustomMirror(e.target.value)}
+                placeholder="例如 https://your-mirror.cn/retroarch"
+                className="w-full rounded-xl bg-[#0d1220] border border-white/20 px-3 py-2 text-xs text-white placeholder:text-outline focus:border-secondary focus:outline-none"
+              />
+            )}
+          </div>
+        )}
+
         <button
           onClick={handlePrefetchAll}
           disabled={prefetching}
-          className="w-full btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-brand to-primary-container py-3 text-xs font-bold text-white shadow-lg shadow-indigo-brand/25 disabled:opacity-50"
+          className="w-full btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] py-3 text-xs font-bold text-white shadow-lg shadow-indigo-brand/25 disabled:opacity-50"
         >
           <CloudDownload className="w-4 h-4" />
-          {prefetching ? '正在拉取核心到 NAS（请稍候）...' : '一键预下载全平台核心到 NAS 本地'}
+          {prefetching ? '正在解压/拉取全平台核心（请稍候）...' : '一键解压/预下载全平台 9 大核心到本地'}
         </button>
 
         {msg && <div className="font-label text-[11px] text-secondary text-center">{msg}</div>}
 
         <div className="divide-y divide-outline-variant/20 rounded-xl bg-surface-container-lowest/70 overflow-hidden">
           {nasCores.map((c) => {
-            const ready = c.jsCached && c.wasmCached;
+            const extracted = c.jsCached && c.wasmCached;
+            const ready = extracted || c.bundled;
             return (
               <div key={c.id} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
                 <div>
                   <div className="font-semibold text-on-surface">{c.name}</div>
                   <div className="font-label text-[10px] text-outline">
-                    {ready ? `NAS 已缓存 · ${formatBytes(c.totalBytes)}` : '按需首次游玩自动缓存'}
+                    {extracted
+                      ? `本地已解压就绪 · ${formatBytes(c.totalBytes)}`
+                      : c.bundled
+                        ? `包内已内置（离线秒开）· ${formatBytes(c.totalBytes)}`
+                        : '点击右侧按钮从国内镜像下载'}
                   </div>
                 </div>
                 {ready ? (
                   <span className="inline-flex items-center gap-1 font-label text-[11px] text-emerald-400">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> 就绪
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {extracted ? '已就绪' : '已内置'}
                   </span>
                 ) : (
                   <button
                     disabled={prefetching}
                     onClick={async () => {
                       setPrefetching(true);
-                      await api.prefetchCores([c.id]);
-                      await refresh();
-                      setPrefetching(false);
+                      try {
+                        const r = await api.prefetchCores([c.id], activeMirror || undefined);
+                        const item = r.results[0];
+                        setMsg(item?.ok ? `${c.name} 下载完成` : `失败：${item?.error || '请切换镜像源重试'}`);
+                      } finally {
+                        await refresh();
+                        setPrefetching(false);
+                      }
                     }}
-                    className="rounded-lg bg-surface-container-high px-2.5 py-1 text-[11px] text-secondary font-semibold"
+                    className="rounded-lg bg-[#222838] border border-white/20 px-2.5 py-1 text-[11px] text-white font-bold"
                   >
-                    缓存
+                    下载
                   </button>
                 )}
               </div>
             );
           })}
         </div>
+      </section>
+
+      {/* Mini-Games PWA Cache */}
+      <section className="rounded-2xl glass-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline text-base font-bold text-on-surface flex items-center gap-2">
+              <Gamepad2 className="w-5 h-5 text-secondary" />
+              18 款小游戏终端缓存 ({cachedMiniCount}/{GAME_CATALOG.length})
+            </h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              提前将全部小游戏分包缓存到手机浏览器，弱网秒开、2048/俄罗斯方块/扫雷断网可玩
+            </p>
+          </div>
+        </div>
+        <button
+          disabled={cachingMini}
+          onClick={async () => {
+            setCachingMini(true);
+            try {
+              await precacheAllGames();
+              setMsg('全部 18 款小游戏已完成终端缓存');
+              await refresh();
+            } finally {
+              setCachingMini(false);
+            }
+          }}
+          className="w-full btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-[#222838] border border-white/20 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+        >
+          <CloudDownload className="w-4 h-4 text-secondary" />
+          {cachingMini ? '正在缓存全部 18 款小游戏...' : '一键缓存全部 18 款小游戏到本机'}
+        </button>
       </section>
 
       {/* Phone Local IndexedDB PWA Cache */}
@@ -198,16 +294,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [err, setErr] = useState('');
   const [biosFiles, setBiosFiles] = useState<Array<{ name: string; size: number }>>([]);
   const [rooms, setRooms] = useState<NetplayRoomSummary[]>([]);
+  const [miniRooms, setMiniRooms] = useState<RoomSummary[]>([]);
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     if (!adminUnlocked) return;
-    const [bRes, rRes] = await Promise.all([
+    const [bRes, rRes, mrRes] = await Promise.all([
       api.listBios().catch(() => ({ files: [] })),
       api.adminListRooms().catch(() => ({ rooms: [] })),
+      miniApi.adminListRooms().catch(() => ({ rooms: [], customGames: [] })),
     ]);
     setBiosFiles(bRes.files || []);
     setRooms(rRes.rooms || []);
+    setMiniRooms(mrRes.rooms || []);
   }, [adminUnlocked]);
 
   useEffect(() => {
@@ -324,9 +423,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* Active Netplay Rooms Monitor */}
       <section className="rounded-2xl glass-card p-4 space-y-3">
-        <h3 className="font-headline text-sm font-bold text-on-surface">当前活跃联机房间 ({rooms.length})</h3>
+        <h3 className="font-headline text-sm font-bold text-on-surface">怀旧街机活跃联机房间 ({rooms.length})</h3>
         {rooms.length === 0 ? (
-          <div className="text-xs text-outline">暂无活跃房间</div>
+          <div className="text-xs text-outline">暂无活跃街机联机房间</div>
         ) : (
           rooms.map((r) => (
             <div key={r.code} className="flex items-center justify-between rounded-xl bg-surface-container-lowest/70 px-3 py-2 text-xs">
@@ -340,7 +439,34 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   await api.adminCloseRoom(r.code);
                   load();
                 }}
-                className="rounded-lg bg-error-container/60 px-2.5 py-1 text-error font-semibold"
+                className="rounded-lg bg-error-container/80 px-2.5 py-1 text-white font-semibold"
+              >
+                关闭
+              </button>
+            </div>
+          ))
+        )}
+      </section>
+
+      {/* Active Mini-Game Rooms Monitor */}
+      <section className="rounded-2xl glass-card p-4 space-y-3">
+        <h3 className="font-headline text-sm font-bold text-on-surface">小游戏对战活跃房间 ({miniRooms.length})</h3>
+        {miniRooms.length === 0 ? (
+          <div className="text-xs text-outline">暂无活跃小游戏房间</div>
+        ) : (
+          miniRooms.map((r) => (
+            <div key={r.code} className="flex items-center justify-between rounded-xl bg-surface-container-lowest/70 px-3 py-2 text-xs">
+              <div>
+                <span className="font-label text-secondary mr-2">#{r.code}</span>
+                <span className="font-semibold text-on-surface">{GAME_MAP[r.gameId]?.name ?? r.gameId}</span>
+                <span className="text-outline ml-2">{r.playerCount}/{r.maxPlayers}人 · {r.hostName}</span>
+              </div>
+              <button
+                onClick={async () => {
+                  await miniApi.adminCloseRoom(r.code);
+                  load();
+                }}
+                className="rounded-lg bg-error-container/80 px-2.5 py-1 text-white font-semibold"
               >
                 关闭
               </button>

@@ -95,7 +95,7 @@ export const NetplayLobbyView: React.FC<NetplayLobbyViewProps> = ({
         </div>
         <button
           onClick={() => setShowPicker(true)}
-          className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-brand to-primary-container px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
+          className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-brand/30"
         >
           <Plus className="w-4 h-4" />
           创建房间

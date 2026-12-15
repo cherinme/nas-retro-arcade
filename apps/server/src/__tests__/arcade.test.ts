@@ -214,12 +214,242 @@ test('standalone JSON storage driver persists ROM library, cloud saves, and chea
       assert.equal(h2.db.listRoms()[0]?.title, 'Pocket Quest');
       assert.equal(h2.db.listSaveStates(rom.id, player.id).length, 1);
       assert.equal(h2.db.listCheats(rom.id).length, 1);
+      // Verify mini-game seeded word & quiz banks + solo score persistence in JSON Android driver
+      assert.ok(h2.db.listWords('draw').length > 0);
+      assert.ok(h2.db.listWords('undercover').length > 0);
+      assert.ok(h2.db.listQuizQuestions().length > 0);
+      h2.db.submitSoloScore({ gameId: 'game-2048', player, score: 4096, clientRecordId: 'rec_android_1' });
+      const lb = h2.db.getSoloLeaderboard({ gameId: 'game-2048', scope: 'all', direction: 'higher' });
+      assert.equal(lb.length, 1);
+      assert.equal(lb[0].score, 4096);
     } finally {
       await h2.close();
     }
   } finally {
     if (prev === undefined) delete process.env.STORAGE_DRIVER;
     else process.env.STORAGE_DRIVER = prev;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('integrated mini-games section: 18-game catalog, /minigames socket Gomoku battle, solo scores & leaderboard', async () => {
+  const { io: ioClient } = await import('socket.io-client');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-minigames-test-'));
+  const handle = await createRetroArcadeServer({
+    port: 0,
+    dataDir: tmpDir,
+    accessPasscode: 'mini88',
+    adminPasscode: 'admin88',
+  });
+
+  try {
+    const address = await handle.app.listen({ port: 0, host: '127.0.0.1' });
+
+    // 1. Unlock once (shared auth across Retro Arcade & Mini-Games)
+    const unlock = await handle.app.inject({
+      method: 'POST',
+      url: '/api/auth/unlock',
+      payload: { passcode: 'mini88' },
+    });
+    assert.equal(unlock.statusCode, 200);
+    const unlockToken = unlock.json().unlockToken as string;
+
+    // 2. Verify all 18 built-in mini-games in /api/minigames/catalog
+    const catRes = await handle.app.inject({
+      method: 'GET',
+      url: '/api/minigames/catalog',
+      headers: { 'x-unlock-token': unlockToken },
+    });
+    assert.equal(catRes.statusCode, 200);
+    assert.equal(catRes.json().builtin.length, 18);
+
+    // 3. Create 2 players & submit solo 2048 score
+    const p1Res = await handle.app.inject({
+      method: 'POST',
+      url: '/api/player/profile',
+      headers: { 'x-unlock-token': unlockToken },
+      payload: { nickname: '棋圣甲', avatar: 'fox' },
+    });
+    const p1Token = p1Res.json().playerToken as string;
+    const p1Id = p1Res.json().player.id as string;
+
+    const p2Res = await handle.app.inject({
+      method: 'POST',
+      url: '/api/player/profile',
+      headers: { 'x-unlock-token': unlockToken },
+      payload: { nickname: '棋圣乙', avatar: 'cat' },
+    });
+    const p2Token = p2Res.json().playerToken as string;
+
+    const scoreRes = await handle.app.inject({
+      method: 'POST',
+      url: '/api/minigames/scores/solo',
+      headers: { 'x-unlock-token': unlockToken, 'x-player-token': p1Token },
+      payload: { gameId: 'game-2048', score: 8192, clientRecordId: 'solo_1' },
+    });
+    assert.equal(scoreRes.statusCode, 200);
+
+    const lbRes = await handle.app.inject({
+      method: 'GET',
+      url: '/api/minigames/leaderboard/game-2048?scope=all',
+      headers: { 'x-unlock-token': unlockToken },
+    });
+    assert.equal(lbRes.statusCode, 200);
+    assert.equal(lbRes.json().entries[0].score, 8192);
+
+    // 4. Live 2-player Gomoku battle on /minigames namespace
+    const connectMini = (playerToken: string) =>
+      new Promise<ReturnType<typeof ioClient>>((resolve, reject) => {
+        const s = ioClient(`${address}/minigames`, {
+          transports: ['websocket'],
+          reconnection: false,
+          auth: { unlockToken, playerToken },
+        });
+        s.on('connect', () => resolve(s));
+        s.on('connect_error', reject);
+      });
+
+    const emitAck = <T = any>(sock: ReturnType<typeof ioClient>, ev: string, payload?: unknown) =>
+      new Promise<T>((resolve) => {
+        if (payload === undefined) sock.emit(ev, resolve);
+        else sock.emit(ev, payload, resolve);
+      });
+
+    const s1 = await connectMini(p1Token);
+    const s2 = await connectMini(p2Token);
+    try {
+      const created = await emitAck<{ ok: boolean; room: { code: string } }>(s1, 'room:create', {
+        gameId: 'gomoku',
+        isPublic: true,
+      });
+      assert.equal(created.ok, true);
+
+      const joined = await emitAck<{ ok: boolean; room: { players: unknown[] } }>(s2, 'room:join', {
+        code: created.room.code,
+      });
+      assert.equal(joined.ok, true);
+      assert.equal(joined.room.players.length, 2);
+
+      const ready = await emitAck<{ ok: boolean }>(s2, 'room:ready');
+      assert.equal(ready.ok, true);
+
+      const started = await emitAck<{ ok: boolean }>(s1, 'room:start');
+      assert.equal(started.ok, true);
+
+      // P1 plays (7,0..4), P2 plays (8,0..3) -> P1 wins with 5 in a row
+      for (let i = 0; i < 4; i++) {
+        const m1 = await emitAck<{ ok: boolean }>(s1, 'game:action', { type: 'place', r: 7, c: i });
+        assert.equal(m1.ok, true);
+        const m2 = await emitAck<{ ok: boolean }>(s2, 'game:action', { type: 'place', r: 8, c: i });
+        assert.equal(m2.ok, true);
+      }
+      const winMove = await emitAck<{ ok: boolean }>(s1, 'game:action', { type: 'place', r: 7, c: 4 });
+      assert.equal(winMove.ok, true);
+
+      const matchesRes = await handle.app.inject({
+        method: 'GET',
+        url: '/api/minigames/matches?gameId=gomoku',
+        headers: { 'x-unlock-token': unlockToken },
+      });
+      assert.equal(matchesRes.statusCode, 200);
+      const matches = matchesRes.json().matches;
+      assert.equal(matches.length, 1);
+      assert.deepEqual(matches[0].winnerIds, [p1Id]);
+    } finally {
+      s1.close();
+      s2.close();
+    }
+  } finally {
+    await handle.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('bundled offline core ZIP extracts .js and .wasm cleanly without internet access', async () => {
+  const zlib = await import('node:zlib');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-core-zip-test-'));
+  const bundledDir = path.join(tmpDir, 'bundled-cores');
+  fs.mkdirSync(bundledDir, { recursive: true });
+
+  // Build a minimal real deflate ZIP containing fceumm_libretro.js and fceumm_libretro.wasm
+  function makeZip(files: Array<{ name: string; content: Buffer }>): Buffer {
+    const localParts: Buffer[] = [];
+    const centralParts: Buffer[] = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBuf = Buffer.from(f.name, 'utf8');
+      const compressed = zlib.deflateRawSync(f.content);
+
+      const local = Buffer.alloc(30 + nameBuf.length);
+      local.writeUInt32LE(0x04034b50, 0);
+      local.writeUInt16LE(20, 4);
+      local.writeUInt16LE(8, 8); // deflate
+      local.writeUInt32LE(compressed.length, 18);
+      local.writeUInt32LE(f.content.length, 22);
+      local.writeUInt16LE(nameBuf.length, 26);
+      nameBuf.copy(local, 30);
+      localParts.push(local, compressed);
+
+      const central = Buffer.alloc(46 + nameBuf.length);
+      central.writeUInt32LE(0x02014b50, 0);
+      central.writeUInt16LE(20, 4);
+      central.writeUInt16LE(20, 6);
+      central.writeUInt16LE(8, 10); // deflate
+      central.writeUInt32LE(compressed.length, 20);
+      central.writeUInt32LE(f.content.length, 24);
+      central.writeUInt16LE(nameBuf.length, 28);
+      central.writeUInt32LE(offset, 42);
+      nameBuf.copy(central, 46);
+      centralParts.push(central);
+
+      offset += local.length + compressed.length;
+    }
+
+    const centralDir = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(files.length, 8);
+    eocd.writeUInt16LE(files.length, 10);
+    eocd.writeUInt32LE(centralDir.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+
+    return Buffer.concat([...localParts, centralDir, eocd]);
+  }
+
+  const fakeJs = Buffer.from('/* mock fceumm core js */ console.log("ok");');
+  const fakeWasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+  fs.writeFileSync(
+    path.join(bundledDir, 'fceumm_libretro.zip'),
+    makeZip([
+      { name: 'fceumm_libretro.js', content: fakeJs },
+      { name: 'fceumm_libretro.wasm', content: fakeWasm },
+    ])
+  );
+
+  const handle = await createRetroArcadeServer({
+    port: 0,
+    dataDir: tmpDir,
+    bundledCoresDir: bundledDir,
+    accessPasscode: '',
+  });
+
+  try {
+    const statusBefore = await handle.app.inject({ method: 'GET', url: '/api/cores/status' });
+    assert.equal(statusBefore.statusCode, 200);
+    assert.ok(statusBefore.json().mirrors.some((m: { region: string }) => m.region === 'cn'));
+    const fceBefore = statusBefore.json().cores.find((c: { id: string }) => c.id === 'fceumm');
+    assert.equal(fceBefore.bundled, true);
+
+    const jsRes = await handle.app.inject({ method: 'GET', url: '/api/cores/fceumm.js' });
+    assert.equal(jsRes.statusCode, 200);
+    assert.equal(jsRes.body, fakeJs.toString('utf8'));
+
+    const wasmRes = await handle.app.inject({ method: 'GET', url: '/api/cores/fceumm.wasm' });
+    assert.equal(wasmRes.statusCode, 200);
+    assert.deepEqual(wasmRes.rawPayload, fakeWasm);
+  } finally {
+    await handle.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
