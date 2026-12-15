@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>NAS 复古游戏厅 · 联机大厅</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#5de6ff",
+            "surface-container-lowest": "#0a0e17",
+            "primary": "#c0c1ff",
+            "secondary-fixed": "#a2eeff",
+            "on-background": "#dfe2f0",
+            "inverse-primary": "#494bd6",
+            "tertiary-fixed-dim": "#ffb0cd",
+            "surface-bright": "#353944",
+            "surface-tint": "#c0c1ff",
+            "on-secondary-container": "#00515d",
+            "surface-container": "#1b2029",
+            "background": "#0f131d",
+            "on-tertiary-container": "#570032",
+            "on-tertiary-fixed-variant": "#8c0053",
+            "on-primary": "#1000a9",
+            "on-surface-variant": "#c7c4d7",
+            "on-surface": "#dfe2f0",
+            "surface-container-low": "#171c25",
+            "primary-container": "#8083ff",
+            "outline-variant": "#464554",
+            "outline": "#908fa0",
+            "surface-dim": "#0f131d",
+            "secondary-fixed-dim": "#2fd9f4",
+            "surface": "#0f131d",
+            "on-tertiary": "#640039",
+            "on-secondary-fixed": "#001f25",
+            "on-secondary-fixed-variant": "#004e5a",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "tertiary-fixed": "#ffd9e4",
+            "on-error-container": "#ffdad6",
+            "on-error": "#690005",
+            "primary-fixed": "#e1e0ff",
+            "on-primary-fixed": "#07006c",
+            "inverse-surface": "#dfe2f0",
+            "error": "#ffb4ab",
+            "secondary-container": "#00cbe6",
+            "on-secondary": "#00363e",
+            "surface-variant": "#31353f",
+            "inverse-on-surface": "#2c303b",
+            "tertiary": "#ffb0cd",
+            "on-tertiary-fixed": "#3e0022",
+            "tertiary-container": "#f751a1",
+            "surface-container-high": "#262a34",
+            "surface-container-highest": "#31353f",
+            "primary-fixed-dim": "#c0c1ff",
+            "on-primary-container": "#0d0096",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk",
+              "Noto Sans SC"
+            ],
+            "display": [
+              "Space Grotesk",
+              "Noto Sans SC"
+            ],
+            "body": [
+              "Inter",
+              "Noto Sans SC"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .crt-scanlines {
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.22) 50%,
+        rgba(0, 0, 0, 0.22)
+      );
+      background-size: 100% 4px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-lowest text-on-surface font-body antialiased selection:bg-primary-container/30 selection:text-primary min-h-screen relative overflow-x-hidden pb-24 md:pb-8">
+<!-- Ambient Phosphor Glows -->
+<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+<div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-primary-container/15 blur-3xl"></div>
+<div class="absolute top-1/3 -right-24 w-72 h-72 rounded-full bg-secondary/10 blur-3xl"></div>
+<div class="absolute bottom-24 left-1/4 w-64 h-64 rounded-full bg-tertiary-container/10 blur-3xl"></div>
+</div>
+<!-- 1. Sticky Top App Bar (No border-b per Shell Border Ban) -->
+<header class="sticky top-0 z-50 flex justify-between items-center w-full px-4 py-3 bg-surface-container/80 dark:bg-surface-container/80 backdrop-blur-xl shadow-sm dark:shadow-none">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-container/20 border border-primary/30 flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-xl" data-icon="sports_esports">sports_esports</span>
+</div>
+<div>
+<h1 class="font-headline text-lg font-bold tracking-tight text-on-surface dark:text-on-surface leading-tight">联机大厅</h1>
+<p class="font-label text-[10px] text-secondary tracking-wider">WEBRTC P2P · 6 房间活跃</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<!-- Network Node Status Pill -->
+<div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-container-high/80 border border-outline-variant/40">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+</span>
+<span class="font-label text-[11px] text-on-surface-variant">NAS Relay · <span class="text-secondary font-semibold">18ms</span></span>
+</div>
+<!-- Compact mobile ping pill -->
+<div class="flex sm:hidden items-center gap-1.5 px-2 py-1 rounded-full bg-surface-container-high/80 border border-outline-variant/40">
+<span class="relative flex h-1.5 w-1.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-secondary"></span>
+</span>
+<span class="font-label text-[10px] text-secondary font-semibold">18ms</span>
+</div>
+<!-- Create Room CTA -->
+<button class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-inverse-primary hover:bg-primary-container text-on-surface text-xs font-semibold shadow-md active:scale-95 transition-all duration-200" onclick="showToast('正在初始化 WebRTC 联机房间...')">
+<span class="material-symbols-outlined text-base" data-icon="add">add</span>
+<span>创建房间</span>
+</button>
+</div>
+</header>
+<main class="relative z-10 max-w-4xl mx-auto px-4 pt-3 space-y-5">
+<!-- 2. Active Room & 4-Digit Room Code Hero Banner -->
+<section class="relative rounded-2xl p-[1px] bg-gradient-to-br from-primary-container/60 via-outline-variant/30 to-secondary/60 shadow-lg">
+<div class="relative rounded-2xl bg-surface-container/90 backdrop-blur-xl p-4 overflow-hidden">
+<!-- Subtle CRT scanlines overlay -->
+<div class="crt-scanlines pointer-events-none absolute inset-0 opacity-20"></div>
+<!-- Top Row: Live Pill + Console Badge + Connection Pill -->
+<div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3.5">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-container/20 border border-tertiary/40 text-tertiary text-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></span>
+              我的房间 · 拳皇 '97
+            </span>
+<span class="px-2 py-0.5 rounded-md bg-on-tertiary-container/30 border border-outline-variant/40 font-label text-[10px] font-semibold text-primary-fixed">
+              街机FBNeo
+            </span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary/10 border border-secondary/30 text-secondary font-label text-[11px] font-semibold">
+<span class="material-symbols-outlined text-xs" data-icon="bolt">bolt</span>
+<span>WebRTC 直连 · 22ms</span>
+</div>
+</div>
+<!-- Middle Split Layout -->
+<div class="relative z-10 flex items-center justify-between gap-4 py-1">
+<!-- Left: 4-Digit Room Code & Actions -->
+<div class="flex-1 min-w-0">
+<p class="text-[11px] text-on-surface-variant font-medium mb-1">4 位房间邀请码</p>
+<div class="font-label text-4xl sm:text-5xl font-extrabold tracking-[0.22em] text-on-surface drop-shadow-[0_0_12px_rgba(93,230,255,0.35)] mb-3">
+              8429
+            </div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-bright border border-outline-variant/40 text-xs font-medium text-on-surface active:scale-95 transition-all" onclick="copyRoomCode()">
+<span class="material-symbols-outlined text-sm text-secondary" data-icon="content_copy">content_copy</span>
+<span>复制邀请码</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-bright border border-outline-variant/40 text-xs font-medium text-on-surface-variant hover:text-on-surface active:scale-95 transition-all" onclick="showToast('请输入 4 位数字口令加入房间')">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="dialpad">dialpad</span>
+<span>口令加入</span>
+</button>
+</div>
+</div>
+<!-- Right: Scannable White-on-Glass QR Code Card -->
+<div class="shrink-0 flex flex-col items-center">
+<div class="relative p-2 rounded-xl bg-surface-container-lowest/80 border border-secondary/30 shadow-inner">
+<!-- Cyan Corner Brackets -->
+<span class="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-secondary rounded-tl"></span>
+<span class="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-secondary rounded-tr"></span>
+<span class="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-secondary rounded-bl"></span>
+<span class="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-secondary rounded-br"></span>
+<!-- Crisp CSS Grid QR Pattern -->
+<div class="w-16 h-16 grid grid-cols-5 grid-rows-5 gap-0.5 p-0.5 bg-on-surface/5 rounded">
+<div class="bg-on-surface rounded-[1px]"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-on-surface rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-secondary rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-transparent"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-primary rounded-[1px]"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-transparent"></div>
+<div class="bg-on-surface rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-secondary rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-on-surface rounded-[1px]"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-transparent"></div><div class="bg-on-surface rounded-[1px]"></div><div class="bg-on-surface rounded-[1px]"></div>
+</div>
+</div>
+<span class="mt-1 font-label text-[10px] text-secondary tracking-wide">扫码加入</span>
+</div>
+</div>
+<!-- Controller Slot Bar -->
+<div class="relative z-10 mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+<!-- P1 -->
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-inverse-primary/90 text-on-surface font-label text-[10px] font-semibold shadow-sm">
+              P1 · Alex (房主)
+            </span>
+<!-- P2 -->
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-tertiary-container/85 text-on-surface font-label text-[10px] font-semibold shadow-sm">
+              P2 · 小陈 (已就绪)
+            </span>
+<!-- P3 -->
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-outline-variant text-on-surface-variant font-label text-[10px]">
+              P3 · 空位
+            </span>
+<!-- P4 -->
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-dashed border-outline-variant text-on-surface-variant font-label text-[10px]">
+              P4 · 空位
+            </span>
+</div>
+<!-- Spectator Pill -->
+<div class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-high/80 border border-outline-variant/30 text-on-surface-variant font-label text-[10px]">
+<span class="material-symbols-outlined text-xs text-secondary" data-icon="visibility">visibility</span>
+<span>3 观战</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Live Active Rooms List -->
+<section class="space-y-3">
+<!-- Header Row with Filter Pills -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+<h2 class="font-headline text-base font-bold text-on-surface shrink-0 mr-1">活跃联机房间</h2>
+<button class="filter-btn shrink-0 px-2.5 py-1 rounded-full bg-inverse-primary text-on-surface text-xs font-semibold transition-all" onclick="filterRooms(this, 'all')">
+            全部 (6)
+          </button>
+<button class="filter-btn shrink-0 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium transition-all" onclick="filterRooms(this, 'open')">
+            可入座
+          </button>
+<button class="filter-btn shrink-0 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium transition-all" onclick="filterRooms(this, 'watch')">
+            可观战
+          </button>
+</div>
+<button aria-label="刷新房间" class="shrink-0 w-8 h-8 rounded-full bg-surface-container-high hover:bg-surface-bright flex items-center justify-center text-on-surface-variant hover:text-secondary active:scale-95 transition-all" onclick="showToast('已刷新房间列表')">
+<span class="material-symbols-outlined text-lg" data-icon="refresh">refresh</span>
+</button>
+</div>
+<!-- Room Cards Stack -->
+<div class="space-y-2.5" id="room-list">
+<!-- Room 1: 魂斗罗 -->
+<article class="room-card flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface-container/80 backdrop-blur-xl border border-outline-variant/30 hover:border-primary/40 transition-all" data-status="open">
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-outline-variant/40 bg-surface-container-lowest">
+<img class="w-full h-full object-cover" data-alt="Retro 8-bit side-scrolling run-and-gun action game cartridge boxart illustration inspired by classic 1980s Famicom Contra, featuring heroic pixel-art commandos in a dark neon-lit jungle, glowing electric indigo and arcade cyan highlights, deep obsidian slate shadows, crisp CRT phosphor aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNHfYFL6P8vxbfbBgPOaEfxfU7L2swU6ebMax8d3DavtTsNeibJOU3Ytl8W3BlMly67i7fJ6ZxqUQ9S-gNyzsDkOjrUNWITHmkxQ4PxDkO0etvJ_itRYkgFyHT5WpEV-Mrhtnd17s9gtJllCA6uRXNNwoFrgESiHlVaeSYyDG1T3F3PGlP2uwlGlv2_6w2MYG_dho-_2C4ET02ezAH-S6CJ4LRITb4JrozRvZqMorudG2KORnxsTcot7N5s_9NOEw"/>
+<div class="crt-scanlines absolute inset-0 opacity-30"></div>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="px-1.5 py-0.5 rounded bg-error-container/60 text-error font-label text-[9px] font-bold">FC红白机</span>
+<span class="font-label text-[10px] text-secondary font-semibold">18ms</span>
+<span class="font-label text-[10px] text-on-surface-variant">· WebRTC P2P</span>
+</div>
+<h3 class="text-sm font-semibold text-on-surface truncate">魂斗罗 · 童年双打通宵房</h3>
+<div class="flex items-center gap-1.5 mt-1.5">
+<span class="px-1.5 py-0.5 rounded bg-inverse-primary/80 text-on-surface font-label text-[9px] font-semibold">P1</span>
+<span class="px-1.5 py-0.5 rounded border border-dashed border-outline-variant text-on-surface-variant font-label text-[9px]">P2 空位</span>
+<span class="inline-flex items-center gap-0.5 text-[10px] text-on-surface-variant font-label ml-1">
+<span class="material-symbols-outlined text-xs" data-icon="visibility">visibility</span> 4
+                </span>
+</div>
+</div>
+</div>
+<button class="shrink-0 px-3.5 py-2 rounded-xl bg-inverse-primary hover:bg-primary-container text-on-surface text-xs font-semibold shadow-sm active:scale-95 transition-all" onclick="showToast('正在加入 魂斗罗 房间...')">
+            加入
+          </button>
+</article>
+<!-- Room 2: 合金弹头 3 -->
+<article class="room-card flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface-container/80 backdrop-blur-xl border border-outline-variant/30 hover:border-secondary/40 transition-all" data-status="watch">
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-outline-variant/40 bg-surface-container-lowest">
+<img class="w-full h-full object-cover" data-alt="Classic 16-bit arcade run-and-gun pixel art game cover inspired by Metal Slug 3, depicting a heavily armored miniature tank and explosion in a dark futuristic battlefield, vibrant arcade cyan and warm gold sparks against deep obsidian slate, retro CRT glassmorphic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAt_ktzzEaZLLmDTVHJqyW8_ZyFOsBLejux0yuzMkRwMw2TxtfVFJGp7UatTYDNPi9HjDUVjt1_ZLaIi-iff0kI7htNkSt9W0vqnf6ASWmGkgJgh3PSSVAjIVUKRIZ0sdu4MV59nAvcUlUV2kte9SVlZBCSr9yp6YJmmnpJ_WFqpXLznFxnz-3zHIfUe9JLv3EO5I7IAazm7ovHj7P-6bCcpmlZc1aOqpmCAy_PBb921FXFt-b9W9x6Y6BZL3tst1c"/>
+<div class="crt-scanlines absolute inset-0 opacity-30"></div>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="px-1.5 py-0.5 rounded bg-on-tertiary-container/40 text-primary-fixed font-label text-[9px] font-bold">街机FBNeo</span>
+<span class="font-label text-[10px] text-secondary font-semibold">32ms</span>
+<span class="font-label text-[10px] text-on-surface-variant">· WebRTC P2P</span>
+</div>
+<h3 class="text-sm font-semibold text-on-surface truncate">合金弹头 3 · 一币通关挑战</h3>
+<div class="flex items-center gap-1.5 mt-1.5">
+<span class="px-1.5 py-0.5 rounded bg-inverse-primary/80 text-on-surface font-label text-[9px] font-semibold">P1</span>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-container/80 text-on-surface font-label text-[9px] font-semibold">P2</span>
+<span class="inline-flex items-center gap-0.5 text-[10px] text-on-surface-variant font-label ml-1">
+<span class="material-symbols-outlined text-xs" data-icon="visibility">visibility</span> 12
+                </span>
+</div>
+</div>
+</div>
+<button class="shrink-0 px-3.5 py-2 rounded-xl bg-secondary/10 hover:bg-secondary/20 border border-secondary/40 text-secondary text-xs font-semibold active:scale-95 transition-all" onclick="showToast('正在进入 合金弹头 3 观战席...')">
+            观战
+          </button>
+</article>
+<!-- Room 3: 三国战纪 -->
+<article class="room-card flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface-container/80 backdrop-blur-xl border border-outline-variant/30 hover:border-primary/40 transition-all" data-status="open">
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-outline-variant/40 bg-surface-container-lowest">
+<img class="w-full h-full object-cover" data-alt="Retro arcade beat-em-up game artwork inspired by Knights of Valour Three Kingdoms, featuring stylized ancient Chinese warriors with glowing indigo and gold energy blades in a dark atmospheric temple, deep obsidian slate background with subtle CRT scanline texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJzCR0tEbd_TBDCb8XD3tkGUOPOdd4QZv-k6fUjNi2mfa6ZIDoarA07pH1Lui0JiVWHLje58UY3yKnml28iPqfrSEKtHx65cFamWYVfAVCQGkPDXSrkGIOja_CGSB2PfXiIoTROTHcIAx6gDl-a0wdlANuaK-fMoNulqEuczLfzVeRc1PtMTwEiFmiDSjCEZFd3Czg55iNReMZAEzOPfHX6rB8bB0B46Th147eXCCK2C2wVvQ2CkZtEXCEuyHSUFQ"/>
+<div class="crt-scanlines absolute inset-0 opacity-30"></div>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="px-1.5 py-0.5 rounded bg-on-tertiary-container/40 text-primary-fixed font-label text-[9px] font-bold">街机FBNeo</span>
+<span class="font-label text-[10px] text-tertiary-fixed-dim font-semibold">58ms</span>
+<span class="font-label text-[10px] text-on-surface-variant">· NAS Relay</span>
+</div>
+<h3 class="text-sm font-semibold text-on-surface truncate">三国战纪 · 4人街机乱斗</h3>
+<div class="flex items-center gap-1.5 mt-1.5">
+<span class="px-1.5 py-0.5 rounded bg-inverse-primary/80 text-on-surface font-label text-[9px] font-semibold">P1</span>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-container/80 text-on-surface font-label text-[9px] font-semibold">P2</span>
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/80 text-on-secondary-fixed font-label text-[9px] font-semibold">P3</span>
+<span class="px-1.5 py-0.5 rounded border border-dashed border-outline-variant text-on-surface-variant font-label text-[9px]">P4 空位</span>
+<span class="inline-flex items-center gap-0.5 text-[10px] text-on-surface-variant font-label ml-1">
+<span class="material-symbols-outlined text-xs" data-icon="visibility">visibility</span> 7
+                </span>
+</div>
+</div>
+</div>
+<button class="shrink-0 px-3.5 py-2 rounded-xl bg-inverse-primary hover:bg-primary-container text-on-surface text-xs font-semibold shadow-sm active:scale-95 transition-all" onclick="showToast('正在加入 三国战纪 房间...')">
+            加入
+          </button>
+</article>
+</div>
+</section>
+<!-- 4. Compact Live Room Chat Strip -->
+<section class="rounded-2xl bg-surface-container/80 backdrop-blur-xl border border-outline-variant/30 p-3 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label text-[11px] text-on-surface-variant font-semibold flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+          房间实时聊天
+        </span>
+<span class="font-label text-[10px] text-outline">房间 #8429</span>
+</div>
+<div class="space-y-1 text-xs" id="chat-messages">
+<p class="text-on-surface-variant"><span class="font-label text-primary font-semibold">P1 Alex:</span> 准备开打，22ms 超稳！</p>
+<p class="text-on-surface-variant"><span class="font-label text-tertiary font-semibold">P2 小陈:</span> 选好角色了，直接冲！</p>
+</div>
+<form class="flex items-center gap-2 pt-1" onsubmit="sendChat(event)">
+<input class="flex-1 bg-surface-container-lowest/90 border border-outline-variant/40 rounded-xl px-3 py-1.5 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" id="chat-input" placeholder="输入消息或快捷表情..." type="text"/>
+<button aria-label="发送" class="w-8 h-8 rounded-xl bg-inverse-primary hover:bg-primary-container text-on-surface flex items-center justify-center shrink-0 active:scale-95 transition-all" type="submit">
+<span class="material-symbols-outlined text-base" data-icon="send">send</span>
+</button>
+</form>
+</section>
+</main>
+<!-- Toast Notification -->
+<div class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-surface-container-highest/95 backdrop-blur-xl border border-secondary/40 text-xs font-medium text-on-surface shadow-xl opacity-0 pointer-events-none transition-opacity duration-200" id="toast">
+</div>
+<!-- 5. Bottom Navigation Bar (No border-t per Shell Border Ban) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface-container/80 dark:bg-surface-container/80 backdrop-blur-xl shadow-lg dark:shadow-none">
+<!-- Tab 1: 游戏库 -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-xl mb-0.5" data-icon="videogame_asset">videogame_asset</span>
+<span class="font-body text-xs font-medium">游戏库</span>
+</a>
+<!-- Tab 2: 联机大厅 (Active) -->
+<a class="relative flex flex-col items-center justify-center bg-primary-container/20 dark:bg-primary-container/20 text-primary dark:text-primary rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-200" href="#">
+<span class="absolute -top-2 w-8 h-0.5 rounded-full bg-gradient-to-r from-primary-container to-secondary"></span>
+<span class="material-symbols-outlined text-xl mb-0.5" data-icon="public">public</span>
+<span class="font-body text-xs font-medium">联机大厅</span>
+</a>
+<!-- Tab 3: 离线缓存 -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-xl mb-0.5" data-icon="cloud_download">cloud_download</span>
+<span class="font-body text-xs font-medium">离线缓存</span>
+</a>
+<!-- Tab 4: 管理 -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-xl mb-0.5" data-icon="tune">tune</span>
+<span class="font-body text-xs font-medium">管理</span>
+</a>
+</nav>
+<script>
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyRoomCode() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText('8429').catch(() => {});
+      }
+      showToast('已复制房间邀请码：8429');
+    }
+
+    function filterRooms(btn, type) {
+      document.querySelectorAll('.filter-btn').forEach(el => {
+        el.classList.remove('bg-inverse-primary', 'text-on-surface', 'font-semibold');
+        el.classList.add('bg-surface-container-high', 'text-on-surface-variant', 'font-medium');
+      });
+      btn.classList.remove('bg-surface-container-high', 'text-on-surface-variant', 'font-medium');
+      btn.classList.add('bg-inverse-primary', 'text-on-surface', 'font-semibold');
+
+      document.querySelectorAll('.room-card').forEach(card => {
+        if (type === 'all' || card.dataset.status === type) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const container = document.getElementById('chat-messages');
+      const p = document.createElement('p');
+      p.className = 'text-on-surface-variant';
+      p.innerHTML = `<span class="font-label text-secondary font-semibold">我:</span> ${val.replace(/</g, '&lt;')}`;
+      container.appendChild(p);
+      if (container.children.length > 3) {
+        container.removeChild(container.firstElementChild);
+      }
+      input.value = '';
+    }
+  </script>
+</body></html>

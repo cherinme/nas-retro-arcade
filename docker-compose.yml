@@ -1,0 +1,28 @@
+services:
+  nas-retro-arcade:
+    image: ghcr.io/cherinme/nas-retro-arcade:latest
+    container_name: nas-retro-arcade
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      # 公网域名部署建议配置访问暗号，留空则免密公开
+      - ACCESS_PASSCODE=arcade2026
+      # 管理员口令（用于管理 ROM 库、上传 BIOS、预下载模拟器核心、清理房间）
+      - ADMIN_PASSCODE=admin2026
+      # 单个 ROM 最大上传体积（默认 128MB）
+      - MAX_UPLOAD_MB=128
+      - TZ=Asia/Shanghai
+    volumes:
+      # 持久化 SQLite 数据库、自动缓存的模拟器 WASM 核心、云存档、封面与上传的 ROM
+      - ./data:/data
+      # 可选：直接挂载你 NAS 现有的 ROM 文件夹（支持按平台子目录如 nes/snes/gba/arcade/md/ps1 自动扫描！）
+      # - /volume1/games/roms:/data/library-roms:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

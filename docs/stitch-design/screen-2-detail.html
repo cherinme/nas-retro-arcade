@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>合金弹头 3 - NAS 复古游戏厅</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700;900&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#2fd9f4",
+            "on-secondary-fixed": "#001f25",
+            "on-surface": "#dfe2f0",
+            "surface-container": "#1b2029",
+            "tertiary": "#ffb0cd",
+            "primary-fixed": "#e1e0ff",
+            "on-tertiary-container": "#570032",
+            "secondary-container": "#00cbe6",
+            "primary": "#c0c1ff",
+            "secondary-fixed": "#a2eeff",
+            "surface-container-high": "#262a34",
+            "background": "#0f131d",
+            "secondary": "#5de6ff",
+            "on-secondary": "#00363e",
+            "on-surface-variant": "#c7c4d7",
+            "tertiary-fixed-dim": "#ffb0cd",
+            "surface-container-low": "#171c25",
+            "surface-container-lowest": "#0a0e17",
+            "surface": "#0f131d",
+            "surface-tint": "#c0c1ff",
+            "inverse-primary": "#494bd6",
+            "primary-container": "#8083ff",
+            "surface-bright": "#353944",
+            "inverse-on-surface": "#2c303b",
+            "on-background": "#dfe2f0",
+            "on-primary": "#1000a9",
+            "on-primary-fixed": "#07006c",
+            "on-secondary-fixed-variant": "#004e5a",
+            "on-tertiary": "#640039",
+            "on-error-container": "#ffdad6",
+            "outline": "#908fa0",
+            "outline-variant": "#464554",
+            "error-container": "#93000a",
+            "surface-container-highest": "#31353f",
+            "on-tertiary-fixed": "#3e0022",
+            "on-primary-container": "#0d0096",
+            "error": "#ffb4ab",
+            "surface-dim": "#0f131d",
+            "surface-variant": "#31353f",
+            "on-tertiary-fixed-variant": "#8c0053",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "tertiary-container": "#f751a1",
+            "inverse-surface": "#dfe2f0",
+            "tertiary-fixed": "#ffd9e4",
+            "primary-fixed-dim": "#c0c1ff",
+            "on-error": "#690005",
+            "on-secondary-container": "#00515d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk",
+              "Noto Sans SC"
+            ],
+            "display": [
+              "Space Grotesk",
+              "Noto Sans SC"
+            ],
+            "body": [
+              "Inter",
+              "Noto Sans SC"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .crt-scanlines {
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%,
+        rgba(0, 0, 0, 0.28)
+      );
+      background-size: 100% 4px;
+    }
+    .glass-panel {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen pb-10">
+<main class="max-w-md mx-auto relative">
+<!-- 1. Full-Bleed Retro Cover Art Hero Header -->
+<section class="relative w-full overflow-hidden">
+<!-- Hero Cover Image -->
+<div class="relative h-80 w-full">
+<img class="w-full h-full object-cover object-center" data-alt="Vibrant retro 16-bit arcade boxart illustration for Metal Slug 3 featuring a heavily armed pixel-art tank, heroic soldiers in action, explosive neon-orange and electric-indigo muzzle flashes against a dark sci-fi night sky, rendered in a museum-grade CRT phosphor glow aesthetic with deep obsidian shadows and crisp retro-modern contrast." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHDXpbPnwAk7Mrrnp2Xh5o2HVfdy1_2DZKbyZgFaPoPW_NYPoLC7-JTHOlLu6Yv0bZoQtCYsWrTUObOejtGxIh5TdG4Nb5N0WMKT7jGoi0nMCe1i8_Q46e5M3QDAXbW7uz9Y4QBLPHy1ISgLpIlmSRDnsohGRLpFKcOGDKOXmDfa94x7MJVn5nUTwGL6srXd5-INlK0C5EQLpx-PiapTW95VN9RPccn3q30vCNAnNfzQu37MICHJmFCMNcQSuVfCE"/>
+<!-- CRT Scanline Overlay -->
+<div class="absolute inset-0 crt-scanlines pointer-events-none opacity-45"></div>
+<!-- Atmospheric Gradient Fade into Background -->
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/20 pointer-events-none"></div>
+<!-- Top Floating Action Icons -->
+<div class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 pt-4">
+<button aria-label="返回" class="w-11 h-11 rounded-full bg-surface-container/70 glass-panel border border-outline-variant/40 flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-xl">arrow_back</span>
+</button>
+<div class="flex items-center gap-2.5">
+<button aria-label="收藏游戏" class="w-11 h-11 rounded-full bg-surface-container/70 glass-panel border border-tertiary/40 flex items-center justify-center text-tertiary hover:bg-surface-container-high active:scale-95 transition-all shadow-lg shadow-tertiary/10" id="fav-btn" type="button">
+<span class="material-symbols-outlined text-xl" id="fav-icon" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</button>
+<button aria-label="ROM 详情" class="w-11 h-11 rounded-full bg-surface-container/70 glass-panel border border-outline-variant/40 flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-xl">info</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Overlapping Hero Metadata Block -->
+<div class="relative z-10 -mt-20 px-4">
+<div class="flex flex-wrap items-center gap-2 mb-2.5">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tertiary-container/20 border border-tertiary/40 text-tertiary font-label text-xs font-semibold tracking-tight">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+            街机 FBNeo
+          </span>
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container/80 glass-panel border border-outline-variant/40 text-on-surface-variant font-label text-xs">
+            SNK · 2000 · 1-2P 联机
+          </span>
+</div>
+<h1 class="font-headline text-3xl font-bold tracking-tight text-on-surface mb-1">
+          合金弹头 3
+        </h1>
+<p class="font-label text-xs text-on-surface-variant/80 tracking-tight mb-4">
+          METAL SLUG 3 · mslug3.zip · 已离线缓存 78.4 MB
+        </p>
+<!-- Compact Glassmorphic Stats Row -->
+<div class="grid grid-cols-4 gap-1.5 p-2.5 rounded-xl bg-surface-container/80 glass-panel border border-outline-variant/30 text-center">
+<div class="flex flex-col items-center justify-center py-1">
+<span class="font-label text-xs font-semibold text-on-surface">12.4h</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">已游玩</span>
+</div>
+<div class="flex flex-col items-center justify-center py-1 border-l border-outline-variant/30">
+<span class="font-label text-xs font-semibold text-on-surface">2000年</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">发行</span>
+</div>
+<div class="flex flex-col items-center justify-center py-1 border-l border-outline-variant/30">
+<span class="font-label text-xs font-semibold text-secondary">4 个</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">云存档</span>
+</div>
+<div class="flex flex-col items-center justify-center py-1 border-l border-outline-variant/30">
+<span class="font-label text-xs font-semibold text-primary">支持</span>
+<span class="text-[11px] text-on-surface-variant mt-0.5">实时倒带</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Prominent Dual CTA Action Bar -->
+<section class="px-4 mt-5">
+<div class="grid grid-cols-2 gap-3">
+<button class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-primary-container text-on-primary-container font-headline font-bold text-sm shadow-lg shadow-primary-container/30 hover:bg-primary active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>单人即刻开玩</span>
+</button>
+<button class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-surface-container/80 glass-panel border border-secondary/60 text-secondary font-headline font-bold text-sm shadow-lg shadow-secondary/10 hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-xl">wifi</span>
+<span>创建联机房间</span>
+</button>
+</div>
+</section>
+<!-- 3. 4-Slot Cloud Save States Grid -->
+<section class="px-4 mt-7">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<h2 class="font-headline text-base font-bold text-on-surface">云端即时存档 · NAS 同步</h2>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary/15 border border-secondary/30 text-secondary text-[11px] font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+            已同步
+          </span>
+</div>
+<span class="font-label text-[11px] text-on-surface-variant">CLOUD SAVES 3/4</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<!-- Slot 1 -->
+<div class="rounded-xl bg-surface-container/80 glass-panel border border-outline-variant/30 overflow-hidden flex flex-col">
+<div class="relative h-24 w-full">
+<img class="w-full h-full object-cover" data-alt="Retro 16-bit pixel art arcade screenshot of an icy cavern boss battle in a run-and-gun shooter, glowing cyan ice crystals and laser blasts against dark obsidian cavern walls, subtle CRT scanlines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3xK43aLBdH26QBWcDqlYdxLbl8I5Fldt9u0U1n3JtlbXmt4u8FIXcz4dFDunATHIDC5EwTY-nPvNanCdezWfAr6R4s4b7kNhzjq1BfCvgFPdJTca5S83c6bFuLjZFhrZTDo9wm-RAypzs3mpGmNbUtvBzKCrsTW9UnvWMwawKKE_8dwyJEjcSHnt6UpXEdxSwnDpvt6DADO9d02ALKABmZhZdbMhdFpqMG8mj6bePgHkeva70ytEfH-wWmSHunuk"/>
+<div class="absolute inset-0 crt-scanlines pointer-events-none opacity-40"></div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/85 border border-outline-variant/40 font-label text-[10px] font-semibold text-on-surface">
+              槽位 1
+            </span>
+</div>
+<div class="p-2.5 flex-1 flex flex-col justify-between">
+<div>
+<h3 class="text-xs font-semibold text-on-surface truncate">Mission 3 冰穴Boss</h3>
+<p class="font-label text-[10px] text-on-surface-variant mt-0.5">今天 14:52</p>
+</div>
+<div class="flex items-center gap-1.5 mt-2.5">
+<button class="flex-1 py-1.5 rounded-lg bg-primary-container/25 border border-primary/40 text-primary text-[11px] font-medium hover:bg-primary-container/40 active:scale-95 transition-all" type="button">
+                读取
+              </button>
+<button class="flex-1 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface-variant text-[11px] font-medium hover:text-on-surface active:scale-95 transition-all" type="button">
+                保存
+              </button>
+<button aria-label="删除存档" class="w-7 h-7 rounded-lg bg-surface-container-high/60 flex items-center justify-center text-on-surface-variant hover:text-error active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Slot 2 -->
+<div class="rounded-xl bg-surface-container/80 glass-panel border border-outline-variant/30 overflow-hidden flex flex-col">
+<div class="relative h-24 w-full">
+<img class="w-full h-full object-cover" data-alt="Retro 16-bit pixel art arcade gameplay screenshot of a dark neon-lit zombie street level at night, glowing purple and cyan atmospheric fog, classic arcade HUD elements, subtle CRT scanlines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCk361BEgeDU6cfBZWUU0CEay9UJTwHY8glIG7LxoIeQMIPGKTQmQ07I5ef4lGVI47FWHcyCkqE98AIyBkvCo8YWhWL794b2Fu40nbV2faGFg9IE1OMyHdCy_HcrCLtSiBPPiTpv3Y2aUHc9c4okxg648q5Djn-v68uN32VO76r35GpML3zqV8lh_csTrKO2EpUYypZc5SvzEJtNyFmwbYJWx9ICydf2_phb2IJXlhGBGJ6qryVH4a8TMyqA29aYZc"/>
+<div class="absolute inset-0 crt-scanlines pointer-events-none opacity-40"></div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/85 border border-outline-variant/40 font-label text-[10px] font-semibold text-on-surface">
+              槽位 2
+            </span>
+</div>
+<div class="p-2.5 flex-1 flex flex-col justify-between">
+<div>
+<h3 class="text-xs font-semibold text-on-surface truncate">Mission 2 僵尸街区</h3>
+<p class="font-label text-[10px] text-on-surface-variant mt-0.5">昨天 22:18</p>
+</div>
+<div class="flex items-center gap-1.5 mt-2.5">
+<button class="flex-1 py-1.5 rounded-lg bg-primary-container/25 border border-primary/40 text-primary text-[11px] font-medium hover:bg-primary-container/40 active:scale-95 transition-all" type="button">
+                读取
+              </button>
+<button class="flex-1 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface-variant text-[11px] font-medium hover:text-on-surface active:scale-95 transition-all" type="button">
+                保存
+              </button>
+<button aria-label="删除存档" class="w-7 h-7 rounded-lg bg-surface-container-high/60 flex items-center justify-center text-on-surface-variant hover:text-error active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Slot 3 -->
+<div class="rounded-xl bg-surface-container/80 glass-panel border border-outline-variant/30 overflow-hidden flex flex-col">
+<div class="relative h-24 w-full">
+<img class="w-full h-full object-cover" data-alt="Retro 16-bit pixel art arcade final stage inside a massive alien mothership in deep space, glowing electric-indigo energy cores and metallic sci-fi corridors, subtle CRT scanlines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDx9szPgcYlD81ZvAbZgptYw097V_7DWQ54LyWhyuV0RSl7k8wkOisXWf-5KmKzIkTvGW47VVQKKJKgs1_sJ7SOAgcl7PbtjKHZU3m0FtqtvAsCPenEThL_ER4H8K6s81Rk-AMd6PRGTwCNZzbcCXUA-thtXhPhHsw3Al0ixvi7igUy2mYUBVLHKQD1pS7YEiuRpJW3k_tqMGmpxhxxYzJ0MAbRBshf1B3BDhhYW1g-9KRyJy8ZA9cJ9CWlb4Sc5Zk"/>
+<div class="absolute inset-0 crt-scanlines pointer-events-none opacity-40"></div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-surface-container-lowest/85 border border-outline-variant/40 font-label text-[10px] font-semibold text-on-surface">
+              槽位 3
+            </span>
+</div>
+<div class="p-2.5 flex-1 flex flex-col justify-between">
+<div>
+<h3 class="text-xs font-semibold text-on-surface truncate">最终关 太空母舰</h3>
+<p class="font-label text-[10px] text-on-surface-variant mt-0.5">12/10 19:05</p>
+</div>
+<div class="flex items-center gap-1.5 mt-2.5">
+<button class="flex-1 py-1.5 rounded-lg bg-primary-container/25 border border-primary/40 text-primary text-[11px] font-medium hover:bg-primary-container/40 active:scale-95 transition-all" type="button">
+                读取
+              </button>
+<button class="flex-1 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface-variant text-[11px] font-medium hover:text-on-surface active:scale-95 transition-all" type="button">
+                保存
+              </button>
+<button aria-label="删除存档" class="w-7 h-7 rounded-lg bg-surface-container-high/60 flex items-center justify-center text-on-surface-variant hover:text-error active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Slot 4 (Empty) -->
+<button class="rounded-xl bg-surface-container-low/50 glass-panel border border-dashed border-outline-variant/60 flex flex-col items-center justify-center p-4 min-h-[172px] text-on-surface-variant hover:border-secondary/60 hover:text-secondary active:scale-95 transition-all" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-high/80 flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-xl">add</span>
+</div>
+<span class="text-xs font-medium text-center leading-relaxed">空槽位 · 游玩时可随时云存</span>
+</button>
+</div>
+</section>
+<!-- 4. Emulator Enhancements & Shader Controls -->
+<section class="px-4 mt-7">
+<h2 class="font-headline text-base font-bold text-on-surface mb-3">画面与辅助设置</h2>
+<div class="rounded-xl bg-surface-container/80 glass-panel border border-outline-variant/30 divide-y divide-outline-variant/25">
+<!-- Row 1: Rewind -->
+<div class="flex items-center justify-between p-3.5">
+<div>
+<div class="text-sm font-medium text-on-surface">实时倒带 Rewind</div>
+<div class="font-label text-[11px] text-on-surface-variant mt-0.5">最长回溯 60s</div>
+</div>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 ease-in-out shadow-md shadow-primary-container/30" data-toggle="indigo" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary-container shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span>
+</button>
+</div>
+<!-- Row 2: Shader -->
+<div class="p-3.5">
+<div class="text-sm font-medium text-on-surface mb-2.5">画面着色器 Shader</div>
+<div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-surface-container-lowest/80 border border-outline-variant/30" id="shader-group">
+<button class="shader-btn py-1.5 px-2 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" type="button">
+              原画
+            </button>
+<button class="shader-btn active py-1.5 px-2 rounded-lg text-xs font-semibold bg-secondary/20 border border-secondary/50 text-secondary shadow-sm shadow-secondary/20 transition-all" type="button">
+              CRT 扫描线
+            </button>
+<button class="shader-btn py-1.5 px-2 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" type="button">
+              LCD 像素
+            </button>
+</div>
+</div>
+<!-- Row 3: Auto Sync -->
+<div class="flex items-center justify-between p-3.5">
+<div>
+<div class="text-sm font-medium text-on-surface">自动同步云存档</div>
+<div class="font-label text-[11px] text-on-surface-variant mt-0.5">退出游戏时自动上传 NAS</div>
+</div>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 ease-in-out shadow-md shadow-primary-container/30" data-toggle="indigo" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-on-primary-container shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- 5. Cheat / 金手指 Quick Drawer -->
+<section class="px-4 mt-7">
+<div class="rounded-xl bg-surface-container/80 glass-panel border border-tertiary/30 overflow-hidden">
+<!-- Drawer Header -->
+<div class="flex items-center justify-between px-4 py-3 bg-tertiary-container/10 border-b border-outline-variant/25">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-lg" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<h2 class="font-headline text-sm font-bold text-on-surface">金手指 · 已启用 2/6</h2>
+</div>
+<span class="px-2 py-0.5 rounded-md bg-tertiary-container/20 border border-tertiary/30 font-label text-[10px] font-semibold text-tertiary">
+            CHEATS
+          </span>
+</div>
+<!-- Cheat Rows -->
+<div class="divide-y divide-outline-variant/20">
+<div class="flex items-center justify-between px-4 py-3">
+<span class="text-xs font-medium text-on-surface">无限投币 / 无限续关</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 ease-in-out" data-toggle="indigo" role="switch" type="button">
+<span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-on-primary-container shadow transition duration-200 ease-in-out translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between px-4 py-3">
+<span class="text-xs font-medium text-on-surface">P1 无限生命</span>
+<button aria-checked="true" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 ease-in-out" data-toggle="indigo" role="switch" type="button">
+<span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-on-primary-container shadow transition duration-200 ease-in-out translate-x-4"></span>
+</button>
+</div>
+<div class="flex items-center justify-between px-4 py-3">
+<span class="text-xs font-medium text-on-surface-variant">重机枪 H 弹无限弹药</span>
+<button aria-checked="false" class="toggle-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-container-highest transition-colors duration-200 ease-in-out" data-toggle="indigo" role="switch" type="button">
+<span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-on-surface-variant shadow transition duration-200 ease-in-out translate-x-0"></span>
+</button>
+</div>
+</div>
+<!-- Bottom Link -->
+<button class="w-full py-2.5 px-4 text-center text-xs font-medium text-tertiary hover:bg-tertiary-container/10 border-t border-outline-variant/25 transition-colors" type="button">
+          展开全部 6 条金手指 / 自定义作弊码 →
+        </button>
+</div>
+</section>
+</main>
+<script>
+    // Favorite toggle
+    const favBtn = document.getElementById('fav-btn');
+    const favIcon = document.getElementById('fav-icon');
+    let isFav = true;
+    favBtn.addEventListener('click', () => {
+      isFav = !isFav;
+      favIcon.style.fontVariationSettings = isFav ? "'FILL' 1" : "'FILL' 0";
+      favBtn.classList.toggle('text-tertiary', isFav);
+      favBtn.classList.toggle('text-on-surface-variant', !isFav);
+    });
+
+    // Shader segmented control
+    const shaderBtns = document.querySelectorAll('.shader-btn');
+    shaderBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        shaderBtns.forEach(b => {
+          b.className = 'shader-btn py-1.5 px-2 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all';
+        });
+        btn.className = 'shader-btn active py-1.5 px-2 rounded-lg text-xs font-semibold bg-secondary/20 border border-secondary/50 text-secondary shadow-sm shadow-secondary/20 transition-all';
+      });
+    });
+
+    // Toggle switches
+    document.querySelectorAll('.toggle-switch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const checked = sw.getAttribute('aria-checked') === 'true';
+        const next = !checked;
+        sw.setAttribute('aria-checked', String(next));
+        const knob = sw.querySelector('span');
+        const isSmall = sw.classList.contains('w-9');
+        if (next) {
+          sw.classList.remove('bg-surface-container-highest');
+          sw.classList.add('bg-primary-container');
+          knob.classList.remove('translate-x-0', 'bg-on-surface-variant');
+          knob.classList.add(isSmall ? 'translate-x-4' : 'translate-x-5', 'bg-on-primary-container');
+        } else {
+          sw.classList.remove('bg-primary-container');
+          sw.classList.add('bg-surface-container-highest');
+          knob.classList.remove(isSmall ? 'translate-x-4' : 'translate-x-5', 'bg-on-primary-container');
+          knob.classList.add('translate-x-0', 'bg-on-surface-variant');
+        }
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>NAS 复古游戏厅 — 掌机模拟器</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ffb0cd",
+            "tertiary-fixed": "#ffd9e4",
+            "on-secondary-fixed": "#001f25",
+            "on-tertiary": "#640039",
+            "on-primary-container": "#0d0096",
+            "outline": "#908fa0",
+            "secondary-fixed": "#a2eeff",
+            "surface-container": "#1b2029",
+            "surface-container-high": "#262a34",
+            "background": "#0f131d",
+            "primary-fixed": "#e1e0ff",
+            "primary-container": "#8083ff",
+            "surface-container-lowest": "#0a0e17",
+            "tertiary-fixed-dim": "#ffb0cd",
+            "on-surface-variant": "#c7c4d7",
+            "inverse-on-surface": "#2c303b",
+            "surface-dim": "#0f131d",
+            "on-primary-fixed": "#07006c",
+            "error": "#ffb4ab",
+            "on-surface": "#dfe2f0",
+            "inverse-primary": "#494bd6",
+            "on-tertiary-container": "#570032",
+            "surface-bright": "#353944",
+            "on-background": "#dfe2f0",
+            "on-secondary-fixed-variant": "#004e5a",
+            "outline-variant": "#464554",
+            "on-secondary": "#00363e",
+            "error-container": "#93000a",
+            "secondary": "#5de6ff",
+            "primary": "#c0c1ff",
+            "surface-tint": "#c0c1ff",
+            "on-error-container": "#ffdad6",
+            "surface-container-highest": "#31353f",
+            "tertiary-container": "#f751a1",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "primary-fixed-dim": "#c0c1ff",
+            "inverse-surface": "#dfe2f0",
+            "on-tertiary-fixed-variant": "#8c0053",
+            "surface": "#0f131d",
+            "secondary-fixed-dim": "#2fd9f4",
+            "surface-variant": "#31353f",
+            "on-error": "#690005",
+            "on-tertiary-fixed": "#3e0022",
+            "secondary-container": "#00cbe6",
+            "on-secondary-container": "#00515d",
+            "surface-container-low": "#171c25",
+            "on-primary": "#1000a9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Inter"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      overscroll-behavior: none;
+    }
+    .crt-scanlines {
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%,
+        rgba(0, 0, 0, 0.28)
+      );
+      background-size: 100% 4px;
+    }
+    .crt-vignette {
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75);
+    }
+    .deck-texture {
+      background-image: radial-gradient(rgba(192, 193, 255, 0.04) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+    .btn-press:active, .btn-pressed {
+      transform: scale(0.92);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-lowest text-on-surface h-[884px] w-screen overflow-hidden flex flex-col justify-between relative deck-texture">
+<!-- Ambient Phosphor Glow Behind Retro Screen -->
+<div class="pointer-events-none absolute top-8 left-1/2 -translate-x-1/2 w-11/12 h-64 rounded-full bg-primary-container/15 blur-3xl"></div>
+<div class="pointer-events-none absolute top-20 left-1/3 w-48 h-48 rounded-full bg-secondary-container/10 blur-3xl"></div>
+<!-- 1. Top Compact Status Strip -->
+<header class="relative z-10 px-3 py-1.5 flex items-center justify-between bg-surface-container-lowest/80 backdrop-blur-md">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-sm shadow-secondary"></span>
+<span class="font-body text-xs font-medium text-on-surface truncate">合金弹头 3 · FBNeo</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<!-- 60 FPS Pill -->
+<span class="font-label text-[10px] font-bold px-1.5 py-0.5 rounded bg-secondary/10 text-secondary border border-secondary/30 tracking-tight">
+        60 FPS
+      </span>
+<!-- P1 Live Netplay Pill -->
+<span class="font-label text-[10px] font-bold px-1.5 py-0.5 rounded bg-secondary-container/15 text-secondary border border-secondary/30 flex items-center gap-1 tracking-tight">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+        P1 · 22ms
+      </span>
+<!-- Volume & Battery Icons -->
+<button aria-label="音量" class="p-1 text-on-surface-variant hover:text-on-surface transition-colors" id="btn-mute" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none">volume_up</span>
+</button>
+<span class="material-symbols-outlined text-[16px] leading-none text-on-surface-variant">battery_5_bar</span>
+</div>
+</header>
+<!-- 2. Full-Bleed 4:3 CRT Retro Screen Bezel -->
+<section class="relative z-10 px-2.5 pt-0.5 pb-1.5 shrink-0">
+<div class="relative w-full aspect-[4/3] max-h-[300px] mx-auto rounded-2xl bg-surface-container-low p-1.5 border border-outline-variant/40 shadow-2xl shadow-primary-container/10">
+<!-- Inner Curved CRT Screen -->
+<div class="relative w-full h-full rounded-xl overflow-hidden bg-surface-container-lowest border border-outline-variant/20">
+<img class="w-full h-full object-cover" data-alt="Vibrant 16-bit retro arcade side-scrolling pixel-art action gameplay scene inside a dark CRT monitor. A pixel-art soldier firing a heavy machine gun amidst bright orange pixel explosions, metal slug tank, and classic arcade HUD showing 1UP score, heavy machine gun ammo counter, and 60-second timer. Deep obsidian slate shadows, crisp neon cyan and magenta highlights, authentic museum-grade retro arcade aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzw3fPJYw0jTUDWOXzbge4utocnI_B5sqyFyUdeJ4nl985zvY85FBZhYCMU0W9-zTnpPg-092HlGfvLrD1pLKKG0mpkNTv44X3h5ZZQi7Y_ElOiYGJrJ_OBaAtmXh82q-FmhfErW2wb-eBOGJ0sHrW4_cfQF8KxP7czuZSX-lUbLfclJRn5UQsL_RD4hqQ1SALFzw9nJ8ciOdE_cN3LZkbIpbPtQC9ON5jRcgy8cW0i7Ywj_3ltKhbCDrLCS8_Qc8"/>
+<!-- CRT Scanline & Vignette Overlay -->
+<div class="pointer-events-none absolute inset-0 crt-scanlines opacity-65"></div>
+<div class="pointer-events-none absolute inset-0 crt-vignette"></div>
+<!-- Subtle Toast Feedback Overlay -->
+<div class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-surface-container-lowest/90 border border-secondary/40 backdrop-blur-md" id="hud-toast">
+<span class="font-label text-[10px] font-semibold text-secondary" id="hud-toast-text"></span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Slim Floating Quick Control Bar -->
+<nav class="relative z-10 px-2.5 py-1 shrink-0">
+<div class="w-full rounded-xl bg-surface-container/80 backdrop-blur-xl border border-outline-variant/30 px-1.5 py-1 flex items-center justify-between shadow-lg">
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" data-action="存档" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">cloud_upload</span>
+<span class="text-[10px] mt-0.5 font-medium">存档</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" data-action="读档" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">cloud_download</span>
+<span class="text-[10px] mt-0.5 font-medium">读档</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-primary bg-primary-container/15 ring-1 ring-primary-container/60 transition-all" data-action="倒带" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">history</span>
+<span class="text-[10px] mt-0.5 font-medium">倒带</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" data-action="快进 2x" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">fast_forward</span>
+<span class="text-[10px] mt-0.5 font-medium">快进</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-tertiary-fixed bg-tertiary-container/15 ring-1 ring-tertiary-fixed/50 shadow-sm shadow-tertiary-container/20 transition-all" data-action="连发" id="btn-turbo" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span class="text-[10px] mt-0.5 font-medium">连发</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" data-action="BGM" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">music_note</span>
+<span class="text-[10px] mt-0.5 font-medium">BGM</span>
+</button>
+<button class="quick-btn btn-press relative flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-all" data-action="聊天" type="button">
+<span class="absolute top-0.5 right-1.5 w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>
+<span class="material-symbols-outlined text-[17px] leading-none">chat_bubble</span>
+<span class="text-[10px] mt-0.5 font-medium">聊天</span>
+</button>
+<button class="quick-btn btn-press flex flex-col items-center justify-center px-1.5 py-1 rounded-lg text-error/80 hover:text-error transition-all" data-action="退出" type="button">
+<span class="material-symbols-outlined text-[17px] leading-none">power_settings_new</span>
+<span class="text-[10px] mt-0.5 font-medium">退出</span>
+</button>
+</div>
+</nav>
+<!-- 4. Bottom Ergonomic Virtual Gamepad Deck (~48% lower thumb zone) -->
+<main class="relative z-10 flex-1 flex flex-col justify-between px-4 pb-5 pt-2">
+<!-- Upper Shoulder Row (L / R) -->
+<div class="flex items-center justify-between">
+<button class="gamepad-btn btn-press w-20 h-9 rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant/40 flex items-center justify-center shadow-md active:border-secondary/60 active:bg-surface-container-high transition-all" type="button">
+<span class="font-label text-xs font-bold text-on-surface-variant tracking-widest">L</span>
+</button>
+<button class="gamepad-btn btn-press w-20 h-9 rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant/40 flex items-center justify-center shadow-md active:border-secondary/60 active:bg-surface-container-high transition-all" type="button">
+<span class="font-label text-xs font-bold text-on-surface-variant tracking-widest">R</span>
+</button>
+</div>
+<!-- Main Thumb Controls Row -->
+<div class="flex items-center justify-between my-auto py-1">
+<!-- Left Thumb Zone: Ergonomic Floating D-Pad / Virtual Joystick -->
+<div class="relative w-36 h-36 rounded-full bg-surface-container/60 backdrop-blur-xl border border-outline-variant/35 flex items-center justify-center shadow-inner">
+<!-- Subtle Directional Glow Arcs in Arcade Cyan -->
+<div class="pointer-events-none absolute inset-1.5 rounded-full border border-secondary/20"></div>
+<!-- Cross Directional Chevrons -->
+<span class="absolute top-2.5 left-1/2 -translate-x-1/2 text-[10px] text-secondary/70 font-label">▲</span>
+<span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-[10px] text-secondary/70 font-label">▼</span>
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-secondary/70 font-label">◄</span>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-secondary/70 font-label">►</span>
+<!-- Tactile Floating Inner Thumb Nub -->
+<div class="w-14 h-14 rounded-full bg-surface-container-high/90 border border-secondary/50 shadow-lg shadow-secondary/15 flex items-center justify-center transition-transform duration-75" id="dpad-nub">
+<div class="w-6 h-6 rounded-full bg-secondary/15 border border-secondary/40"></div>
+</div>
+</div>
+<!-- Right Thumb Zone: SNES/Arcade Diamond-Clustered Action Buttons -->
+<div class="relative w-36 h-36 flex items-center justify-center">
+<!-- Top "X" Button (Arcade Cyan) -->
+<button class="gamepad-btn btn-press absolute top-0 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-surface-container/85 backdrop-blur-md border-2 border-secondary/70 shadow-lg shadow-secondary/20 flex items-center justify-center active:bg-secondary/20 transition-all" type="button">
+<span class="font-label text-sm font-extrabold text-secondary">X</span>
+</button>
+<!-- Left "Y" Button (Electric Indigo) -->
+<button class="gamepad-btn btn-press absolute left-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-surface-container/85 backdrop-blur-md border-2 border-primary-container/80 shadow-lg shadow-primary-container/20 flex items-center justify-center active:bg-primary-container/20 transition-all" type="button">
+<span class="font-label text-sm font-extrabold text-primary">Y</span>
+</button>
+<!-- Right "A" Button (Neon Magenta) -->
+<button class="gamepad-btn btn-press absolute right-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-surface-container/85 backdrop-blur-md border-2 border-tertiary-container/80 shadow-lg shadow-tertiary-container/20 flex items-center justify-center active:bg-tertiary-container/20 transition-all" type="button">
+<span class="font-label text-sm font-extrabold text-tertiary">A</span>
+</button>
+<!-- Bottom "B" Button (Warm Cartridge Gold / Tertiary Fixed) -->
+<button class="gamepad-btn btn-press absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-surface-container/85 backdrop-blur-md border-2 border-tertiary-fixed/75 shadow-lg shadow-tertiary-fixed/15 flex items-center justify-center active:bg-tertiary-fixed/20 transition-all" type="button">
+<span class="font-label text-sm font-extrabold text-tertiary-fixed">B</span>
+</button>
+</div>
+</div>
+<!-- Lower Center Strip: SELECT & START + Status Dots -->
+<div class="flex flex-col items-center gap-2">
+<div class="flex items-center justify-center gap-5">
+<button class="gamepad-btn btn-press -rotate-6 px-4 py-1.5 rounded-full bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 shadow-md active:border-primary/60 transition-all" type="button">
+<span class="font-label text-[10px] font-bold tracking-widest text-on-surface-variant">SELECT</span>
+</button>
+<button class="gamepad-btn btn-press -rotate-6 px-4 py-1.5 rounded-full bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 shadow-md active:border-primary/60 transition-all" type="button">
+<span class="font-label text-[10px] font-bold tracking-widest text-on-surface-variant">START</span>
+</button>
+</div>
+<!-- Tiny Glowing Status Indicator Dots -->
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-sm shadow-secondary"></span>
+<span class="font-label text-[9px] font-semibold text-on-surface-variant tracking-wider">P1</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed shadow-sm shadow-tertiary-fixed" id="turbo-dot"></span>
+<span class="font-label text-[9px] font-semibold text-on-surface-variant tracking-wider">TURBO</span>
+</div>
+</div>
+</div>
+</main>
+<script>
+    (function () {
+      const toast = document.getElementById('hud-toast');
+      const toastText = document.getElementById('hud-toast-text');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 1200);
+      }
+
+      document.querySelectorAll('.quick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          if (action === '连发') {
+            const dot = document.getElementById('turbo-dot');
+            const isOn = btn.classList.toggle('opacity-50');
+            dot.classList.toggle('opacity-30', isOn);
+            showToast(isOn ? '连发已关闭' : '连发已开启');
+          } else {
+            showToast(action + ' 已触发');
+          }
+        });
+      });
+
+      const muteBtn = document.getElementById('btn-mute');
+      muteBtn.addEventListener('click', () => {
+        const icon = muteBtn.querySelector('.material-symbols-outlined');
+        const muted = icon.textContent.trim() === 'volume_up';
+        icon.textContent = muted ? 'volume_off' : 'volume_up';
+        showToast(muted ? '静音' : '音量已开启');
+      });
+
+      // Subtle D-pad nub drag feedback
+      const nub = document.getElementById('dpad-nub');
+      const pad = nub.parentElement;
+      function moveNub(clientX, clientY) {
+        const rect = pad.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxDist = 26;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxDist) {
+          dx = (dx / dist) * maxDist;
+          dy = (dy / dist) * maxDist;
+        }
+        nub.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+      function resetNub() {
+        nub.style.transform = 'translate(0px, 0px)';
+      }
+
+      pad.addEventListener('touchstart', (e) => {
+        if (e.touches[0]) moveNub(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      pad.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) moveNub(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      pad.addEventListener('touchend', resetNub);
+      pad.addEventListener('touchcancel', resetNub);
+    })();
+  </script>
+</body></html>
