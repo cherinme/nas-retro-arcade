@@ -74,13 +74,26 @@ jobs:
         if: steps.cache-cores.outputs.cache-hit != 'true'
         run: node scripts/download-cores.mjs bundled-cores
 
-      - name: Bundle server + Stitch web UI + offline cores & launcher icons into Android project
+      - name: Cache bundled classic starter ROMs pack (~6 MB across 9 consoles)
+        id: cache-roms
+        uses: actions/cache@v4
+        with:
+          path: bundled-roms
+          key: starter-retro-roms-v1
+
+      - name: Download curated open-source/free classic starter ROMs + cover art
+        if: steps.cache-roms.outputs.cache-hit != 'true'
+        run: node scripts/download-starter-roms.mjs bundled-roms
+
+      - name: Bundle server + Stitch web UI + offline cores + classic starter ROMs & launcher icons into Android project
         run: |
           mkdir -p apps/android/app/src/main/assets/nodejs-project/web-dist
           mkdir -p apps/android/app/src/main/assets/nodejs-project/bundled-cores
+          mkdir -p apps/android/app/src/main/assets/nodejs-project/bundled-roms
           cp apps/server/dist-mobile/server-bundle.cjs apps/android/app/src/main/assets/nodejs-project/server-bundle.cjs
           cp -r apps/web/dist/* apps/android/app/src/main/assets/nodejs-project/web-dist/
           cp bundled-cores/*.zip apps/android/app/src/main/assets/nodejs-project/bundled-cores/
+          cp -r bundled-roms/* apps/android/app/src/main/assets/nodejs-project/bundled-roms/
           mkdir -p apps/android/app/src/main/res/mipmap-xxxhdpi
           cp apps/web/public/icon-512.png apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           cp apps/web/public/icon-512.png apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
@@ -123,7 +136,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
           fi
-          NOTES="NAS Retro Arcade v1.1.0 配套 Android S+C APK：内置全平台 9 大 Libretro WASM 核心（24MB 离线直玩 FC/SFC/GB/GBC/GBA/MD/SMS/GG/街机/PS1）+ 集成 18 款多人小游戏对战板块 + 修复顶栏按钮文字清晰度 + 独立内嵌服务端与网页端 100% 互通。"
+          NOTES="NAS Retro Arcade v1.2.0 配套 Android S+C APK：内置 27 款跨 9 大主机平台的经典免费复古游戏（带封面，装完即玩）+ 全平台 9 大 Libretro WASM 离线核心 + 18 款多人小游戏对战板块 + 高对比度顶栏适配 + 脱离 NAS 独立开服/联机。"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" nas-retro-arcade-android.apk --clobber
           else

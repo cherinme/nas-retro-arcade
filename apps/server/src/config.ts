@@ -12,6 +12,7 @@ export interface ArcadeConfig {
   savesDir: string;
   coresDir: string;
   bundledCoresDir: string;
+  bundledRomsDir: string;
   biosDir: string;
   customGamesDir: string;
   webDistDir?: string;
@@ -62,6 +63,14 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
   const detectedBundledCoresDir =
     defaultBundledCandidates.find((dir) => fs.existsSync(dir)) ?? path.resolve(process.cwd(), 'bundled-cores');
   const bundledCoresDir = path.resolve(overrides.bundledCoresDir ?? detectedBundledCoresDir);
+  const defaultBundledRomsCandidates = [
+    process.env.BUNDLED_ROMS_DIR ? path.resolve(process.env.BUNDLED_ROMS_DIR) : '',
+    path.resolve(process.cwd(), 'bundled-roms'),
+    '/app/bundled-roms',
+  ].filter(Boolean);
+  const detectedBundledRomsDir =
+    defaultBundledRomsCandidates.find((dir) => fs.existsSync(dir)) ?? path.resolve(process.cwd(), 'bundled-roms');
+  const bundledRomsDir = path.resolve(overrides.bundledRomsDir ?? detectedBundledRomsDir);
   const biosDir = path.join(dataDir, 'bios');
   const customGamesDir = path.join(dataDir, 'custom-games');
 
@@ -84,6 +93,7 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     savesDir,
     coresDir,
     bundledCoresDir,
+    bundledRomsDir,
     biosDir,
     customGamesDir,
     webDistDir: overrides.webDistDir ?? (process.env.WEB_DIST_DIR ? path.resolve(process.env.WEB_DIST_DIR) : undefined),
@@ -98,7 +108,7 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     reconnectGraceMs:
       overrides.reconnectGraceMs ??
       (Number.isFinite(disconnectGraceSec) && disconnectGraceSec > 0 ? disconnectGraceSec : 120) * 1000,
-    appVersion: '1.1.0',
+    appVersion: '1.2.0',
     runtimeMode: overrides.runtimeMode ?? (process.env.RUNTIME_MODE === 'android' ? 'android' : 'docker'),
   };
 }

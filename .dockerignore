@@ -4,6 +4,7 @@ node_modules
 **/dist-mobile
 apps/android
 bundled-cores
+bundled-roms
 data
 .git
 .github

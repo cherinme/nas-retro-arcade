@@ -448,6 +448,73 @@ export class ArcadeDatabase {
     return { added, totalScanned };
   }
 
+  seedBundledStarterRoms(bundledRomsDir: string, coversDir: string): { added: number; total: number } {
+    if (this.jsonFallback) return this.jsonFallback.seedBundledStarterRoms(bundledRomsDir, coversDir);
+    const manifestPath = path.join(bundledRomsDir, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) return { added: 0, total: 0 };
+
+    let entries: Array<{
+      id: string;
+      title: string;
+      platform: PlatformId;
+      core?: string;
+      fileName: string;
+      coverFile?: string | null;
+      region?: string;
+      year?: number | null;
+      tags?: string[];
+      description?: string;
+    }>;
+    try {
+      entries = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (!Array.isArray(entries)) return { added: 0, total: 0 };
+    } catch {
+      return { added: 0, total: 0 };
+    }
+
+    fs.mkdirSync(coversDir, { recursive: true });
+    let added = 0;
+    for (const item of entries) {
+      const romFull = path.join(bundledRomsDir, item.fileName);
+      if (!fs.existsSync(romFull)) continue;
+
+      const exists = this.db!.prepare(`SELECT id FROM roms WHERE storage_path = ?`).get(romFull);
+      if (exists) continue;
+
+      let coverFile: string | null = null;
+      if (item.coverFile) {
+        const srcCover = path.join(bundledRomsDir, 'covers', item.coverFile);
+        if (fs.existsSync(srcCover)) {
+          const destName = `starter_${path.basename(item.coverFile)}`;
+          const destCover = path.join(coversDir, destName);
+          if (!fs.existsSync(destCover)) {
+            try { fs.copyFileSync(srcCover, destCover); } catch { /* ignore */ }
+          }
+          if (fs.existsSync(destCover)) coverFile = destName;
+        }
+      }
+
+      const stat = fs.statSync(romFull);
+      this.createRom({
+        title: item.title,
+        platform: item.platform,
+        core: item.core,
+        fileName: item.fileName,
+        storagePath: romFull,
+        fileSize: stat.size,
+        source: 'library',
+        coverFile,
+        description: item.description,
+        region: item.region || '开源经典',
+        year: item.year ?? null,
+        tags: item.tags ?? [],
+      });
+      added += 1;
+    }
+
+    return { added, total: entries.length };
+  }
+
   listSaveStates(romId: string, playerId: string): SaveStateRecord[] {
     if (this.jsonFallback) return this.jsonFallback.listSaveStates(romId, playerId);
     const rows = this.db!

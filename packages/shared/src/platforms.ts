@@ -181,7 +181,7 @@ export const PLATFORMS: PlatformSpec[] = [
     accent: 'from-cyan-600 to-blue-700',
     glow: 'shadow-cyan-500/25',
     badgeColor: '#06b6d4',
-    extensions: ['.bin', '.cue', '.chd', '.pbp', '.iso'],
+    extensions: ['.bin', '.cue', '.chd', '.pbp', '.iso', '.exe'],
     folderAliases: ['ps1', 'psx', 'playstation'],
     cores: ['pcsx_rearmed'],
     defaultCore: 'pcsx_rearmed',

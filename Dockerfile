@@ -3,7 +3,8 @@
 FROM --platform=$BUILDPLATFORM node:24-alpine AS core-fetcher
 WORKDIR /cores-stage
 COPY scripts/download-cores.mjs ./download-cores.mjs
-RUN node ./download-cores.mjs /bundled-cores
+COPY scripts/download-starter-roms.mjs ./download-starter-roms.mjs
+RUN node ./download-cores.mjs /bundled-cores && node ./download-starter-roms.mjs /bundled-roms
 
 FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 WORKDIR /app
@@ -28,6 +29,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATA_DIR=/data
 ENV BUNDLED_CORES_DIR=/app/bundled-cores
+ENV BUNDLED_ROMS_DIR=/app/bundled-roms
 ENV TZ=Asia/Shanghai
 
 COPY package.json ./
@@ -37,6 +39,7 @@ COPY apps/server/package.json apps/server/
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY --from=core-fetcher /bundled-cores /app/bundled-cores
+COPY --from=core-fetcher /bundled-roms /app/bundled-roms
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
 COPY --from=builder /app/apps/server/dist apps/server/dist
 COPY --from=builder /app/apps/web/dist apps/web/dist

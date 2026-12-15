@@ -453,3 +453,73 @@ test('bundled offline core ZIP extracts .js and .wasm cleanly without internet a
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('bundled starter ROMs auto-seed on first startup with covers and stay idempotent', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-starter-test-'));
+  const bundledRoms = path.join(tmpDir, 'bundled-roms');
+  const bundledCovers = path.join(bundledRoms, 'covers');
+  fs.mkdirSync(bundledCovers, { recursive: true });
+
+  fs.writeFileSync(path.join(bundledRoms, 'Demo.nes'), Buffer.concat([Buffer.from('NES\x1a'), Buffer.alloc(64)]));
+  fs.writeFileSync(path.join(bundledRoms, 'DemoPS1.exe'), Buffer.concat([Buffer.from('PS-X EXE'), Buffer.alloc(64)]));
+  fs.writeFileSync(path.join(bundledCovers, 'nes-demo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  fs.writeFileSync(
+    path.join(bundledRoms, 'manifest.json'),
+    JSON.stringify([
+      {
+        id: 'nes-demo',
+        title: '测试经典 FC',
+        platform: 'nes',
+        core: 'fceumm',
+        fileName: 'Demo.nes',
+        coverFile: 'nes-demo.png',
+        region: '开源经典',
+        year: 2012,
+        tags: ['动作'],
+        description: '测试内置 FC 游戏',
+      },
+      {
+        id: 'ps1-demo',
+        title: '测试经典 PS1',
+        platform: 'ps1',
+        core: 'pcsx_rearmed',
+        fileName: 'DemoPS1.exe',
+        coverFile: null,
+        region: '开源经典',
+        year: 2022,
+        tags: ['街机'],
+        description: '测试内置 PS1 EXE 游戏',
+      },
+    ])
+  );
+
+  const handle = await createRetroArcadeServer({
+    port: 0,
+    dataDir: path.join(tmpDir, 'data'),
+    bundledRomsDir: bundledRoms,
+    accessPasscode: '',
+  });
+  try {
+    const romsRes = await handle.app.inject({ method: 'GET', url: '/api/roms' });
+    assert.equal(romsRes.statusCode, 200);
+    const roms = romsRes.json().roms;
+    assert.equal(roms.length, 2);
+    const nes = roms.find((r: { platform: string }) => r.platform === 'nes');
+    const ps1 = roms.find((r: { platform: string }) => r.platform === 'ps1');
+    assert.ok(nes && nes.coverUrl && nes.coverUrl.includes('starter_nes-demo.png'));
+    assert.ok(ps1 && ps1.core === 'pcsx_rearmed');
+
+    // Verify cover image serves cleanly
+    const covRes = await handle.app.inject({ method: 'GET', url: nes.coverUrl });
+    assert.equal(covRes.statusCode, 200);
+
+    // Calling seed-starter again is idempotent (0 duplicates added)
+    const reseed = await handle.app.inject({ method: 'POST', url: '/api/roms/seed-starter' });
+    assert.equal(reseed.statusCode, 200);
+    assert.equal(reseed.json().added, 0);
+    assert.equal(reseed.json().romCount, 2);
+  } finally {
+    await handle.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -83,8 +83,15 @@ export async function createRetroArcadeServer(
   const db = new ArcadeDatabase(config.dbPath);
   const auth = new AuthService(config);
 
-  // Auto-scan mounted NAS ROM library folder on startup
+  // Auto-scan mounted NAS ROM library folder & seed built-in classic starter ROMs on first run
   db.scanLibraryFolder(config.libraryRomsDir);
+  const starterMarker = path.join(config.dataDir, '.starter-pack-v1');
+  if (!fs.existsSync(starterMarker) && fs.existsSync(path.join(config.bundledRomsDir, 'manifest.json'))) {
+    const seeded = db.seedBundledStarterRoms(config.bundledRomsDir, config.coversDir);
+    if (seeded.total > 0) {
+      try { fs.writeFileSync(starterMarker, String(Date.now()), 'utf8'); } catch { /* ignore */ }
+    }
+  }
 
   const app = Fastify({
     logger: process.env.NODE_ENV === 'test' ? false : { level: 'info' },
@@ -306,6 +313,11 @@ export async function createRetroArcadeServer(
 
   app.post('/api/roms/scan', { preHandler: requireUnlocked }, async () => {
     const result = db.scanLibraryFolder(config.libraryRomsDir);
+    return { ok: true, ...result, romCount: db.getRomCount() };
+  });
+
+  app.post('/api/roms/seed-starter', { preHandler: requireUnlocked }, async () => {
+    const result = db.seedBundledStarterRoms(config.bundledRomsDir, config.coversDir);
     return { ok: true, ...result, romCount: db.getRomCount() };
   });
 

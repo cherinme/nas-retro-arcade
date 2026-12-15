@@ -371,17 +371,34 @@ export const AdminView: React.FC<AdminViewProps> = ({
         <p className="text-xs text-on-surface-variant">
           支持按平台子文件夹（如 <code className="font-label text-secondary">nes/</code>、<code className="font-label text-secondary">snes/</code>、<code className="font-label text-secondary">gba/</code>、<code className="font-label text-secondary">md/</code>、<code className="font-label text-secondary">arcade/</code>、<code className="font-label text-secondary">ps1/</code>）直接只读挂载到容器并自动建库。
         </p>
-        <button
-          onClick={async () => {
-            const res = await api.scanLibrary();
-            setNotice(`扫描完成：发现 ${res.totalScanned} 个 ROM，新增入库 ${res.added} 款`);
-            onLibraryChanged();
-          }}
-          className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-indigo-brand px-4 py-2.5 text-xs font-bold text-white"
-        >
-          <FolderSync className="w-4 h-4" />
-          立即重新扫描 NAS ROM 目录
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={async () => {
+              const res = await api.scanLibrary();
+              setNotice(`扫描完成：发现 ${res.totalScanned} 个 ROM，新增入库 ${res.added} 款`);
+              onLibraryChanged();
+            }}
+            className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-4 py-2.5 text-xs font-bold text-white"
+          >
+            <FolderSync className="w-4 h-4" />
+            立即重新扫描 NAS ROM 目录
+          </button>
+          <button
+            onClick={async () => {
+              const res = await api.seedStarterRoms();
+              setNotice(
+                res.total > 0
+                  ? `内置经典复古包导入完成：新增 ${res.added} 款（包内共 ${res.total} 款）`
+                  : '当前环境未附带内置复古包（Docker 镜像与安卓 APK 已默认内置）'
+              );
+              onLibraryChanged();
+            }}
+            className="btn-press inline-flex items-center gap-1.5 rounded-xl bg-[#222838] border border-white/20 px-4 py-2.5 text-xs font-bold text-white"
+          >
+            <Gamepad2 className="w-4 h-4 text-secondary" />
+            导入/恢复内置精选复古包
+          </button>
+        </div>
       </section>
 
       {/* BIOS Upload (Arcade neogeo.zip / PS1 scph5501.bin) */}

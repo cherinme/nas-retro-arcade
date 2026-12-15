@@ -103,6 +103,8 @@ export const api = {
     apiFetch<{ ok: boolean; rom: RomRecord }>('/api/roms/upload', { method: 'POST', body: formData }),
   scanLibrary: () =>
     apiFetch<{ ok: boolean; added: number; totalScanned: number; romCount: number }>('/api/roms/scan', { method: 'POST' }),
+  seedStarterRoms: () =>
+    apiFetch<{ ok: boolean; added: number; total: number; romCount: number }>('/api/roms/seed-starter', { method: 'POST' }),
   updateRom: (id: string, patch: Partial<Pick<RomRecord, 'title' | 'platform' | 'core' | 'description' | 'region' | 'year' | 'favorite' | 'tags'>>) =>
     apiFetch<{ ok: boolean; rom: RomRecord }>(`/api/roms/${encodeURIComponent(id)}`, {
       method: 'PATCH',

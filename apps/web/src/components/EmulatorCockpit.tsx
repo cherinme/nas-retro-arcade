@@ -210,6 +210,7 @@ export const EmulatorCockpit: React.FC<EmulatorCockpitProps> = ({
     }
 
     // Host / Solo / Local File boot
+    let cleanupResize: (() => void) | null = null;
     (async () => {
       try {
         let romBlob: Blob;
@@ -233,10 +234,24 @@ export const EmulatorCockpit: React.FC<EmulatorCockpitProps> = ({
         if (cancelled) return;
         setBootStatus(`正在初始化 ${session.core} 复古引擎...`);
 
+        // Mount dedicated <canvas> directly inside the CRT bezel BEFORE preparing Nostalgist
+        // so Nostalgist never injects a fullscreen position:fixed canvas over the HUD & gamepad!
+        const targetCanvas = document.createElement('canvas');
+        targetCanvas.className = 'w-full h-full object-contain block';
+        targetCanvas.style.position = 'static';
+        targetCanvas.style.width = '100%';
+        targetCanvas.style.height = '100%';
+        targetCanvas.style.display = 'block';
+        if (canvasHostRef.current) {
+          canvasHostRef.current.innerHTML = '';
+          canvasHostRef.current.appendChild(targetCanvas);
+        }
+
         const emu = await launchNostalgist({
           core: session.core,
           romFileName,
           romBlob,
+          element: targetCanvas,
           rewind: session.rewind,
         });
         if (cancelled) {
@@ -247,16 +262,35 @@ export const EmulatorCockpit: React.FC<EmulatorCockpitProps> = ({
         nostalgistRef.current = emu;
         const canvas = emu.getCanvas();
         canvas.className = 'w-full h-full object-contain block';
-        if (canvasHostRef.current) {
-          canvasHostRef.current.innerHTML = '';
-          canvasHostRef.current.appendChild(canvas);
-        }
+        canvas.style.position = 'static';
+        canvas.style.inset = 'auto';
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = '100%';
 
         await emu.start();
         if (cancelled) {
           emu.exit();
           return;
         }
+        // Sync RetroArch canvas internal dimensions to CRT bezel container
+        const syncCanvasSize = () => {
+          const rect = canvasHostRef.current?.getBoundingClientRect();
+          if (rect && rect.width > 0 && rect.height > 0) {
+            try {
+              emu.resize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+            } catch {
+              // ignore resize race
+            }
+          }
+          canvas.style.position = 'static';
+          canvas.style.width = '100%';
+          canvas.style.height = '100%';
+        };
+        syncCanvasSize();
+        window.addEventListener('resize', syncCanvasSize);
+        cleanupResize = () => window.removeEventListener('resize', syncCanvasSize);
         setBootStatus('');
 
         if (session.initialSaveId) {
@@ -323,6 +357,7 @@ export const EmulatorCockpit: React.FC<EmulatorCockpitProps> = ({
 
     return () => {
       cancelled = true;
+      cleanupResize?.();
       webrtcRef.current?.closeAll();
       webrtcRef.current = null;
       if (nostalgistRef.current) {

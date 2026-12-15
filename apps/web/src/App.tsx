@@ -371,7 +371,7 @@ export default function App() {
         onPlaySolo={handleLaunchSolo}
         onCreateNetplayRoom={handleCreateNetplayRoom}
         onRomUpdated={(updated) => {
-          setSelectedRom(updated);
+          setSelectedRom((cur) => (cur && cur.id === updated.id ? updated : cur));
           setRoms((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
         }}
         onRomDeleted={(id) => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PLATFORM_MAP,
   type CheatEntry,
@@ -49,21 +49,42 @@ export const GameDetailSheet: React.FC<GameDetailSheetProps> = ({
   const [showAddCheat, setShowAddCheat] = useState(false);
   const [cheatName, setCheatName] = useState('');
   const [cheatCode, setCheatCode] = useState('');
+  const onRomUpdatedRef = useRef(onRomUpdated);
+  onRomUpdatedRef.current = onRomUpdated;
 
   const refreshDetail = useCallback(async () => {
+    let active = true;
     try {
       const res = await api.getRomDetail(rom.id);
+      if (!active) return;
       setSaves(res.saves);
       setCheats(res.cheats);
-      onRomUpdated(res.rom);
+      onRomUpdatedRef.current(res.rom);
     } catch {
       // ignore offline
     }
-  }, [rom.id, onRomUpdated]);
+    return () => {
+      active = false;
+    };
+  }, [rom.id]);
 
   useEffect(() => {
-    refreshDetail();
-  }, [refreshDetail]);
+    let cancelled = false;
+    api
+      .getRomDetail(rom.id)
+      .then((res) => {
+        if (cancelled) return;
+        setSaves(res.saves);
+        setCheats(res.cheats);
+        onRomUpdatedRef.current(res.rom);
+      })
+      .catch(() => {
+        // ignore offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rom.id]);
 
   const toggleFav = async () => {
     const res = await api.updateRom(rom.id, { favorite: !rom.favorite });

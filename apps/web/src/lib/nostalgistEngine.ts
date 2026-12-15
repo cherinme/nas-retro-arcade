@@ -6,6 +6,7 @@ export interface LaunchEmulatorParams {
   core: string;
   romFileName: string;
   romBlob: Blob;
+  element?: HTMLCanvasElement;
   rewind?: boolean;
   shader?: string;
 }
@@ -59,6 +60,17 @@ export async function launchNostalgist(params: LaunchEmulatorParams): Promise<No
   const coreWasmUrl = URL.createObjectURL(coreWasmBlob);
 
   const nostalgist = await Nostalgist.prepare({
+    element: params.element,
+    style: params.element
+      ? {
+          position: 'static',
+          width: '100%',
+          height: '100%',
+          display: 'block',
+          objectFit: 'contain',
+          backgroundColor: '#000000',
+        }
+      : undefined,
     core: {
       name: params.core,
       js: coreJsUrl,
