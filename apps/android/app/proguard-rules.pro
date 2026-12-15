@@ -1,0 +1,2 @@
+-keep class com.nasretroarcade.app.NodeBridge { *; }
+-dontwarn com.google.zxing.**

@@ -176,3 +176,50 @@ test('retro arcade passcode auth, library folder scan, cloud 4-slot saves, cheat
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('standalone JSON storage driver persists ROM library, cloud saves, and cheats (Android S+C mode)', async () => {
+  const prev = process.env.STORAGE_DRIVER;
+  process.env.STORAGE_DRIVER = 'json';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-json-test-'));
+  const nesDir = path.join(tmpDir, 'library-roms', 'gba');
+  fs.mkdirSync(nesDir, { recursive: true });
+  fs.writeFileSync(path.join(nesDir, 'Pocket Quest (CN).gba'), Buffer.alloc(128, 1));
+
+  try {
+    const h1 = await createRetroArcadeServer({
+      port: 0,
+      dataDir: tmpDir,
+      accessPasscode: '',
+      runtimeMode: 'android',
+    });
+    assert.equal(h1.db.driver, 'json');
+    assert.equal(h1.db.getRomCount(), 1);
+    const rom = h1.db.listRoms()[0];
+    assert.equal(rom.platform, 'gba');
+    const { player, token } = h1.db.createOrUpdatePlayer({ nickname: '掌机房主', avatar: '🎮' });
+    const saveFile = path.join(tmpDir, 'saves', 'slot1.state');
+    fs.writeFileSync(saveFile, Buffer.from('STATE_DATA'));
+    h1.db.upsertSaveState({ romId: rom.id, playerId: player.id, slot: 1, label: '关底', filePath: saveFile, fileSize: 10 });
+    h1.db.addCheat(rom.id, '满血', 'ABCD1234');
+    await h1.close();
+
+    const h2 = await createRetroArcadeServer({
+      port: 0,
+      dataDir: tmpDir,
+      accessPasscode: '',
+      runtimeMode: 'android',
+    });
+    try {
+      assert.equal(h2.db.getPlayerByToken(token)?.nickname, '掌机房主');
+      assert.equal(h2.db.listRoms()[0]?.title, 'Pocket Quest');
+      assert.equal(h2.db.listSaveStates(rom.id, player.id).length, 1);
+      assert.equal(h2.db.listCheats(rom.id).length, 1);
+    } finally {
+      await h2.close();
+    }
+  } finally {
+    if (prev === undefined) delete process.env.STORAGE_DRIVER;
+    else process.env.STORAGE_DRIVER = prev;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

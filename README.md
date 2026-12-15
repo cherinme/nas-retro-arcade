@@ -14,6 +14,16 @@
 
 ---
 
+## 📱 配套 Android S+C 一体 APK（脱离 NAS 独立服务端 + 客户端与网页 100% 互通）
+
+可直接从 [Releases 页面](https://github.com/cherinme/nas-retro-arcade/releases/tag/android-latest) 下载最新签名版 **`nas-retro-arcade-android.apk`**（包名 `com.nasretroarcade.app`，可与 `nas-game-lobby` 同机共存）：
+
+- **📡 S 端（手机独立做怀旧游戏服务端）**：APK 内嵌 Node.js 引擎与完整服务端（独立 `:arcadeserver` 进程 + 前台保活），脱离 NAS 也能在手机本地管理 ROM 库、4 槽即时存档、金手指、本地化 Libretro 核心与 WebRTC 60fps 联机房间；自动生成局域网/热点二维码，朋友用 **iPhone Safari / 安卓浏览器 / 电脑 / 本 APK** 扫码即可互通开战！
+- **🌐 C 端（直连 NAS Docker 或好友手机）**：支持输入域名/IP、摄像头扫码直连、历史服务器一键切换，以及 Android 原生文件选择器（直接挑选手机本地 `.nes/.sfc/.gba/.md/.zip/.bin` 上传或免上传试玩）与横竖屏自适应旋转。
+- **✈️ 纯离线怀旧掌机模式**：一键启动 `127.0.0.1` 本地回环引擎，飞行模式也能离线玩全平台怀旧游戏并保留即时存档。
+
+---
+
 ## 🚀 NAS Docker 一键部署
 
 镜像由 GitHub Actions 自动构建 `linux/amd64` + `linux/arm64` 双架构并发布至 GHCR：`ghcr.io/cherinme/nas-retro-arcade:latest`。

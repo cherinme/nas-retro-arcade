@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -22,8 +23,20 @@ import { ArcadeDatabase } from './db.js';
 import { getOrFetchCoreFile, isValidCoreFileName, listCoreCacheStatus } from './cores.js';
 import { NetplayHub } from './netplayHub.js';
 
-const CURRENT_FILE = fileURLToPath(import.meta.url);
-const CURRENT_DIR = path.dirname(CURRENT_FILE);
+const CURRENT_FILE =
+  typeof import.meta !== 'undefined' && import.meta.url ? fileURLToPath(import.meta.url) : '';
+const CURRENT_DIR = CURRENT_FILE ? path.dirname(CURRENT_FILE) : process.cwd();
+
+function getLanIpv4Addresses(): string[] {
+  const out: string[] = [];
+  for (const entries of Object.values(os.networkInterfaces())) {
+    if (!entries) continue;
+    for (const info of entries) {
+      if (info.family === 'IPv4' && !info.internal) out.push(info.address);
+    }
+  }
+  return out;
+}
 
 export interface RetroArcadeServerHandle {
   app: FastifyInstance;
@@ -78,6 +91,20 @@ export async function createRetroArcadeServer(
   app.get('/api/health', async () => ({
     ok: true,
     version: config.appVersion,
+    mode: config.runtimeMode,
+    storageDriver: db.driver,
+    onlineCount: hub.getOnlineCount(),
+    activeRoomCount: hub.getActiveRoomCount(),
+    romCount: db.getRomCount(),
+  }));
+
+  app.get('/api/server/info', async () => ({
+    ok: true,
+    mode: config.runtimeMode,
+    port: config.port,
+    version: config.appVersion,
+    passcodeRequired: auth.isPasscodeRequired(),
+    lanAddresses: getLanIpv4Addresses(),
     onlineCount: hub.getOnlineCount(),
     activeRoomCount: hub.getActiveRoomCount(),
     romCount: db.getRomCount(),
@@ -518,7 +545,7 @@ export async function createRetroArcadeServer(
   });
 
   // ================= Static PWA Web Assets =================
-  const webDistDir = path.resolve(CURRENT_DIR, '../../web/dist');
+  const webDistDir = config.webDistDir ?? path.resolve(CURRENT_DIR, '../../web/dist');
   if (fs.existsSync(webDistDir)) {
     await app.register(fastifyStatic, {
       root: webDistDir,
@@ -559,7 +586,9 @@ export async function createRetroArcadeServer(
   };
 }
 
-const isDirectMain = process.argv[1] && path.resolve(process.argv[1]) === CURRENT_FILE;
+const isDirectMain = Boolean(
+  CURRENT_FILE && process.argv[1] && path.resolve(process.argv[1]) === CURRENT_FILE
+);
 if (isDirectMain) {
   createRetroArcadeServer()
     .then(async (handle) => {

@@ -12,12 +12,14 @@ export interface ArcadeConfig {
   savesDir: string;
   coresDir: string;
   biosDir: string;
+  webDistDir?: string;
   dbPath: string;
   accessPasscode: string;
   adminPasscode: string;
   sessionSecret: string;
   maxUploadBytes: number;
   appVersion: string;
+  runtimeMode: 'docker' | 'android';
 }
 
 function loadOrCreateSecret(dataDir: string, envSecret?: string): string {
@@ -67,11 +69,13 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     savesDir,
     coresDir,
     biosDir,
+    webDistDir: overrides.webDistDir ?? (process.env.WEB_DIST_DIR ? path.resolve(process.env.WEB_DIST_DIR) : undefined),
     dbPath: overrides.dbPath ?? path.join(dataDir, 'arcade.db'),
     accessPasscode: (overrides.accessPasscode ?? process.env.ACCESS_PASSCODE ?? '').trim(),
     adminPasscode: (overrides.adminPasscode ?? process.env.ADMIN_PASSCODE ?? '').trim(),
     sessionSecret: loadOrCreateSecret(dataDir, overrides.sessionSecret ?? process.env.SESSION_SECRET),
     maxUploadBytes: overrides.maxUploadBytes ?? Math.max(16, maxMb) * 1024 * 1024,
     appVersion: '1.0.0',
+    runtimeMode: overrides.runtimeMode ?? (process.env.RUNTIME_MODE === 'android' ? 'android' : 'docker'),
   };
 }

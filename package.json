@@ -16,6 +16,7 @@
     "build:shared": "npm run build --workspace=@retro-arcade/shared",
     "build:web": "npm run build --workspace=@retro-arcade/web",
     "build:server": "npm run build --workspace=@retro-arcade/server",
+    "build:mobile-server": "npm run build:shared && npm run build:web && npm run build:mobile --workspace=@retro-arcade/server",
     "build": "npm run build:shared && npm run build:web && npm run build:server",
     "typecheck": "npm run build:shared && npm run typecheck --workspace=@retro-arcade/shared && npm run typecheck --workspace=@retro-arcade/server && npm run typecheck --workspace=@retro-arcade/web",
     "test": "npm run test --workspace=@retro-arcade/server",
