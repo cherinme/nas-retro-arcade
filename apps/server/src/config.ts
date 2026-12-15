@@ -13,6 +13,7 @@ export interface ArcadeConfig {
   coresDir: string;
   bundledCoresDir: string;
   bundledRomsDir: string;
+  bundledGameNestDir: string;
   biosDir: string;
   customGamesDir: string;
   webDistDir?: string;
@@ -71,6 +72,16 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
   const detectedBundledRomsDir =
     defaultBundledRomsCandidates.find((dir) => fs.existsSync(dir)) ?? path.resolve(process.cwd(), 'bundled-roms');
   const bundledRomsDir = path.resolve(overrides.bundledRomsDir ?? detectedBundledRomsDir);
+  const defaultBundledGameNestCandidates = [
+    process.env.BUNDLED_GAMENEST_DIR ? path.resolve(process.env.BUNDLED_GAMENEST_DIR) : '',
+    path.resolve(process.cwd(), 'bundled-gamenest'),
+    path.resolve(process.cwd(), '../../bundled-gamenest'),
+    '/app/bundled-gamenest',
+  ].filter(Boolean);
+  const detectedBundledGameNestDir =
+    defaultBundledGameNestCandidates.find((dir) => fs.existsSync(path.join(dir, 'server.js'))) ??
+    path.resolve(process.cwd(), 'bundled-gamenest');
+  const bundledGameNestDir = path.resolve(overrides.bundledGameNestDir ?? detectedBundledGameNestDir);
   const biosDir = path.join(dataDir, 'bios');
   const customGamesDir = path.join(dataDir, 'custom-games');
 
@@ -94,6 +105,7 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     coresDir,
     bundledCoresDir,
     bundledRomsDir,
+    bundledGameNestDir,
     biosDir,
     customGamesDir,
     webDistDir: overrides.webDistDir ?? (process.env.WEB_DIST_DIR ? path.resolve(process.env.WEB_DIST_DIR) : undefined),
@@ -108,7 +120,7 @@ export function loadConfig(overrides: Partial<ArcadeConfig> = {}): ArcadeConfig 
     reconnectGraceMs:
       overrides.reconnectGraceMs ??
       (Number.isFinite(disconnectGraceSec) && disconnectGraceSec > 0 ? disconnectGraceSec : 120) * 1000,
-    appVersion: '1.2.0',
+    appVersion: '1.3.0',
     runtimeMode: overrides.runtimeMode ?? (process.env.RUNTIME_MODE === 'android' ? 'android' : 'docker'),
   };
 }

@@ -2,6 +2,9 @@ node_modules
 dist
 dist-mobile
 data
+bundled-cores
+bundled-roms
+bundled-gamenest
 *.db
 *.db-wal
 *.db-shm

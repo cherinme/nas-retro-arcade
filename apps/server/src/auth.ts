@@ -98,7 +98,14 @@ export class AuthService {
   }
 
   isRequestUnlocked(req: FastifyRequest): boolean {
-    const t = req.cookies?.[UNLOCK_COOKIE] ?? (typeof req.headers['x-unlock-token'] === 'string' ? req.headers['x-unlock-token'] : undefined);
+    const queryUnlock =
+      req.query && typeof req.query === 'object' && typeof (req.query as Record<string, unknown>).unlock === 'string'
+        ? ((req.query as Record<string, unknown>).unlock as string)
+        : undefined;
+    const t =
+      req.cookies?.[UNLOCK_COOKIE] ??
+      (typeof req.headers['x-unlock-token'] === 'string' ? req.headers['x-unlock-token'] : undefined) ??
+      queryUnlock;
     return this.isUnlockTokenValid(t);
   }
 

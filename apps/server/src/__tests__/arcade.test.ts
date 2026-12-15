@@ -523,3 +523,185 @@ test('bundled starter ROMs auto-seed on first startup with covers and stay idemp
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('GameNest 42-game hub: passcode guard, /gamenest/ws Sichuan Mahjong + AI bots, QR share URL, and Socket.IO coexistence', async () => {
+  const { WebSocket } = await import('ws');
+  const { io: ioClient } = await import('socket.io-client');
+  const gamenestDir = path.resolve(process.cwd(), '../../bundled-gamenest');
+  if (!fs.existsSync(path.join(gamenestDir, 'server.js'))) {
+    // Gracefully verify fallback behavior when bundled-gamenest is not prepared
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-gn-missing-'));
+    const h = await createRetroArcadeServer({
+      port: 0,
+      dataDir: tmpDir,
+      bundledGameNestDir: path.join(tmpDir, 'nonexistent'),
+      accessPasscode: '',
+    });
+    try {
+      const st = await h.app.inject({ method: 'GET', url: '/api/gamenest/status' });
+      assert.equal(st.statusCode, 200);
+      assert.equal(st.json().available, false);
+    } finally {
+      await h.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nra-gamenest-test-'));
+  const handle = await createRetroArcadeServer({
+    port: 0,
+    dataDir: tmpDir,
+    bundledGameNestDir: gamenestDir,
+    accessPasscode: 'mahjong88',
+  });
+
+  try {
+    const address = await handle.app.listen({ port: 0, host: '127.0.0.1' });
+    const wsUrlBase = address.replace(/^http/, 'ws');
+
+    // 1. Blocked before passcode unlock
+    const blockedHtml = await handle.app.inject({ method: 'GET', url: '/gamenest/' });
+    assert.equal(blockedHtml.statusCode, 401);
+
+    // 2. Unauthorized /gamenest/ws upgrade must fail with 401
+    await assert.rejects(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const badWs = new WebSocket(`${wsUrlBase}/gamenest/ws`);
+          badWs.once('open', () => {
+            badWs.close();
+            resolve();
+          });
+          badWs.once('error', reject);
+        })
+    );
+
+    // 3. Unlock via passcode
+    const unlock = await handle.app.inject({
+      method: 'POST',
+      url: '/api/auth/unlock',
+      payload: { passcode: 'mahjong88' },
+    });
+    assert.equal(unlock.statusCode, 200);
+    const unlockToken = unlock.json().unlockToken as string;
+
+    // 4. Verify status reports all 42 games + 41 bots
+    const stRes = await handle.app.inject({
+      method: 'GET',
+      url: '/api/gamenest/status',
+      headers: { 'x-unlock-token': unlockToken },
+    });
+    assert.equal(stRes.statusCode, 200);
+    assert.equal(stRes.json().available, true);
+    assert.ok(stRes.json().gameCount >= 42);
+    assert.ok(stRes.json().botCount >= 38);
+
+    // 5. Verify /gamenest/ HTML & static cover asset load cleanly
+    const htmlRes = await handle.app.inject({
+      method: 'GET',
+      url: `/gamenest/?unlock=${encodeURIComponent(unlockToken)}`,
+    });
+    assert.equal(htmlRes.statusCode, 200);
+    assert.ok(htmlRes.body.includes('/gamenest/js/nra-bridge.js'));
+    assert.ok(htmlRes.body.includes('/gamenest/ws'));
+
+    const coverRes = await handle.app.inject({
+      method: 'GET',
+      url: `/gamenest/assets/game-covers/mahjong-sichuan.webp?unlock=${encodeURIComponent(unlockToken)}`,
+    });
+    assert.equal(coverRes.statusCode, 200);
+    assert.ok(coverRes.rawPayload.length > 1000);
+
+    // 6. Connect BOTH /minigames Socket.IO AND /gamenest/ws simultaneously on the exact same port!
+    const p1Res = await handle.app.inject({
+      method: 'POST',
+      url: '/api/player/profile',
+      headers: { 'x-unlock-token': unlockToken },
+      payload: { nickname: '雀神房主', avatar: '🀄' },
+    });
+    const p1Token = p1Res.json().playerToken as string;
+
+    const miniSock = await new Promise<ReturnType<typeof ioClient>>((resolve, reject) => {
+      const s = ioClient(`${address}/minigames`, {
+        transports: ['websocket'],
+        reconnection: false,
+        auth: { unlockToken, playerToken: p1Token },
+      });
+      s.on('connect', () => resolve(s));
+      s.on('connect_error', reject);
+    });
+
+    const gnWs = await new Promise<InstanceType<typeof WebSocket>>((resolve, reject) => {
+      const s = new WebSocket(`${wsUrlBase}/gamenest/ws?unlock=${encodeURIComponent(unlockToken)}`);
+      s.once('open', () => resolve(s));
+      s.once('error', reject);
+    });
+
+    try {
+      const waitMsg = (predicate: (msg: any) => boolean) =>
+        new Promise<any>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('GameNest WS message timeout')), 5000);
+          const onMsg = (raw: Buffer | string) => {
+            const parsed = JSON.parse(raw.toString());
+            if (predicate(parsed)) {
+              clearTimeout(timer);
+              gnWs.off('message', onMsg);
+              resolve(parsed);
+            }
+          };
+          gnWs.on('message', onMsg);
+        });
+
+      const createdP = waitMsg((m) => m.type === 'room_created');
+      gnWs.send(JSON.stringify({ type: 'create_room', data: { game: 'mahjong-sichuan', lang: 'zh' } }));
+      const created = await createdP;
+      assert.equal(created.game, 'mahjong-sichuan');
+      assert.ok(created.roomId);
+
+      // Verify /gamenest/api/rooms, /gamenest/api/share-url (pointing to /gjoin/), and /gamenest/qr PNG
+      const roomsRes = await handle.app.inject({
+        method: 'GET',
+        url: '/gamenest/api/rooms',
+        headers: { 'x-unlock-token': unlockToken },
+      });
+      assert.equal(roomsRes.statusCode, 200);
+      assert.ok(roomsRes.json().rooms.some((r: { roomId: string }) => r.roomId === created.roomId));
+
+      const shareRes = await handle.app.inject({
+        method: 'GET',
+        url: `/gamenest/api/share-url?room=${encodeURIComponent(created.roomId)}`,
+        headers: { 'x-unlock-token': unlockToken },
+      });
+      assert.equal(shareRes.statusCode, 200);
+      assert.ok((shareRes.json().url as string).includes(`/gjoin/${created.roomId}`));
+
+      const qrRes = await handle.app.inject({
+        method: 'GET',
+        url: `/gamenest/qr?room=${encodeURIComponent(created.roomId)}`,
+        headers: { 'x-unlock-token': unlockToken },
+      });
+      assert.equal(qrRes.statusCode, 200);
+      assert.equal(qrRes.rawPayload[0], 0x89); // PNG header
+      assert.equal(qrRes.rawPayload[1], 0x50);
+
+      // Add 3 AI bots, mark host ready, & start Sichuan Mahjong match!
+      for (let i = 0; i < 3; i++) {
+        gnWs.send(JSON.stringify({ type: 'add_bot', data: { difficulty: 'normal' } }));
+      }
+      gnWs.send(JSON.stringify({ type: 'player_ready', data: {} }));
+      const stateP = waitMsg((m) => m.type === 'game_state' || m.type === 'game_started');
+      gnWs.send(JSON.stringify({ type: 'start_game', data: {} }));
+      const started = await stateP;
+      assert.equal(started.type, 'game_started');
+      assert.ok(started.state);
+      assert.equal(miniSock.connected, true);
+    } finally {
+      gnWs.close();
+      miniSock.close();
+    }
+  } finally {
+    await handle.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

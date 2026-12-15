@@ -46,7 +46,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="S+C 一体怀旧游戏厅 · 10 机种街机 + 18 款小游戏联机对战"
+                    android:text="S+C 一体怀旧游戏厅 · 10 机种街机 + 60 款桌游麻将小游戏"
                     android:textColor="#7DD3FC"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -122,7 +122,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="与网页版 / iPhone Safari / Docker NAS 100% 互通，支持怀旧 ROM 联机与 18 款内置小游戏对战"
+                    android:text="与网页版 / iPhone Safari / Docker NAS 100% 互通，支持怀旧 ROM 联机、18 款小游戏对战与 42 款 GameNest 桌游麻将馆"
                     android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
@@ -225,7 +225,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="一键启动本机回环服务，离线畅玩 FC / SFC / GBA / MD / 街机 / PS1 ROM 及 18 款小游戏（含 AI 陪练与 2048/俄罗斯方块/扫雷）！"
+                    android:text="一键启动本机回环服务，离线畅玩 27 款复古主机游戏及 60 款桌游麻将/小游戏（含 41+ AI 机器人、3D麻将、德州、三国杀、2048等）！"
                     android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 
@@ -273,7 +273,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="连同一 Wi-Fi 或开启手机热点，朋友用 iPhone 浏览器、安卓浏览器或本 APK 扫码即可访问你的 ROM 库、同步存档、WebRTC 同屏联机或开 18 款小游戏对战房！"
+                    android:text="连同一 Wi-Fi 或开启手机热点，朋友用 iPhone 浏览器、安卓浏览器或本 APK 扫码即可访问 ROM 库、WebRTC 同屏联机，或开 60 款桌游麻将与小游戏对战房！"
                     android:textColor="#CBD5E1"
                     android:textSize="12sp" />
 

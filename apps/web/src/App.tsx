@@ -45,6 +45,11 @@ function parseMiniJoinCode(): string | null {
   return m ? m[1] : null;
 }
 
+function parseGameNestJoinCode(): string | null {
+  const m = window.location.pathname.match(/^\/gjoin\/([A-Za-z0-9]{2,8})\/?$/);
+  return m ? m[1].toUpperCase() : null;
+}
+
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
@@ -55,7 +60,7 @@ export default function App() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
 
-  const [navTab, setNavTab] = useState<NavTab>(() => (parseMiniJoinCode() ? 'minigames' : 'library'));
+  const [navTab, setNavTab] = useState<NavTab>(() => (parseMiniJoinCode() || parseGameNestJoinCode() ? 'minigames' : 'library'));
   const [roms, setRoms] = useState<RomRecord[]>([]);
   const [cachedKeys, setCachedKeys] = useState<Set<string>>(new Set());
   const [scanning, setScanning] = useState(false);
@@ -71,6 +76,7 @@ export default function App() {
   const [miniGameFullscreen, setMiniGameFullscreen] = useState(false);
   const [miniRoomCount, setMiniRoomCount] = useState(0);
   const [pendingMiniJoinCode, setPendingMiniJoinCode] = useState<string | null>(() => parseMiniJoinCode());
+  const [pendingGameNestRoomCode, setPendingGameNestRoomCode] = useState<string | null>(() => parseGameNestJoinCode());
 
   const [bgmEnabled, setBgmEnabled] = useState(() => lobbyBgm.isEnabled());
   const [toast, setToast] = useState('');
@@ -82,6 +88,13 @@ export default function App() {
   const clearPendingMiniJoinCode = useCallback(() => {
     setPendingMiniJoinCode(null);
     if (window.location.pathname.startsWith('/mjoin/')) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
+
+  const clearPendingGameNestRoomCode = useCallback(() => {
+    setPendingGameNestRoomCode(null);
+    if (window.location.pathname.startsWith('/gjoin/')) {
       window.history.replaceState({}, '', '/');
     }
   }, []);
@@ -406,7 +419,7 @@ export default function App() {
                 NAS Retro Arcade
               </h1>
               <p className="font-label text-[10px] text-[#7dd3fc] truncate mt-1">
-                10机种 · 18小游戏
+                10机种 · 60桌游小游戏
               </p>
             </div>
           </div>
@@ -508,6 +521,8 @@ export default function App() {
             isVisible={navTab === 'minigames'}
             pendingJoinCode={pendingMiniJoinCode}
             onClearPendingJoinCode={clearPendingMiniJoinCode}
+            pendingGameNestRoomCode={pendingGameNestRoomCode}
+            onClearPendingGameNestRoomCode={clearPendingGameNestRoomCode}
             onToast={showToast}
             onFullscreenChange={setMiniGameFullscreen}
             onRoomCountChange={setMiniRoomCount}

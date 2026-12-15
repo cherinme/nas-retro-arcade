@@ -55,7 +55,7 @@ export default defineConfig({
       manifest: {
         name: 'NAS 怀旧复古云游戏厅',
         short_name: '复古游戏厅',
-        description: '私有 NAS 怀旧主机游戏库 · 18款小游戏联机对战 · 云存档与好友在线联机',
+        description: '私有 NAS 怀旧主机游戏库 · 60款桌游麻将小游戏联机对战 · 云存档与好友在线联机',
         theme_color: '#070b14',
         background_color: '#070b14',
         display: 'standalone',
@@ -74,7 +74,7 @@ export default defineConfig({
         globIgnores: ['**/assets/game-*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/custom-games\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/custom-games\//, /^\/gamenest(\/|$)/],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/game-.*\.js$/,
@@ -116,6 +116,14 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /\/gamenest\/(assets|vendor)\/.+$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'nra-gamenest-assets-v1',
+              expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 90 },
+            },
+          },
+          {
             urlPattern: /\/api\/(roms|minigames\/catalog)$/,
             handler: 'NetworkFirst',
             options: {
@@ -154,6 +162,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://127.0.0.1:3000',
       '/custom-games': 'http://127.0.0.1:3000',
+      '/gamenest': { target: 'http://127.0.0.1:3000', ws: true },
       '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },
     },
   },

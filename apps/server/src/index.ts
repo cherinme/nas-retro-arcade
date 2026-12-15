@@ -28,6 +28,7 @@ import { NetplayHub } from './netplayHub.js';
 import { ensureCustomGamesReadme, resolveCustomGameFile, scanCustomGames } from './minigames/customGames.js';
 import { RoomManager } from './minigames/roomManager.js';
 import { registerAllBuiltinGames } from './minigames/games/registerAll.js';
+import { mountGameNest, type GameNestBridgeHandle } from './gamenestBridge.js';
 
 const CUSTOM_MIME_MAP: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -70,6 +71,7 @@ export interface RetroArcadeServerHandle {
   db: ArcadeDatabase;
   hub: NetplayHub;
   miniRooms: RoomManager;
+  gamenest: GameNestBridgeHandle;
   config: ArcadeConfig;
   close(): Promise<void>;
 }
@@ -113,11 +115,43 @@ export async function createRetroArcadeServer(
     pingTimeout: 25_000,
     pingInterval: 10_000,
     transports: ['websocket', 'polling'],
+    destroyUpgrade: false,
   });
 
   const hub = new NetplayHub(io, db);
   const miniIo = io.of('/minigames');
   const miniRooms = new RoomManager(miniIo, db, config);
+
+  const requireUnlocked = async (req: any, reply: any) => {
+    if (!auth.isRequestUnlocked(req)) {
+      return reply.code(401).send({ ok: false, error: '请先输入暗号解锁游戏厅' });
+    }
+  };
+
+  const requireAdmin = async (req: any, reply: any) => {
+    if (!auth.isRequestUnlocked(req) || !auth.isRequestAdmin(req)) {
+      return reply.code(403).send({ ok: false, error: '需要管理员权限' });
+    }
+  };
+
+  const gamenest = mountGameNest({
+    app,
+    auth,
+    gamenestDir: config.bundledGameNestDir,
+    port: config.port,
+    requireUnlocked,
+  });
+
+  app.server.on('upgrade', (req, socket, head) => {
+    const rawUrl = req.url || '';
+    const pathname = rawUrl.split('?')[0];
+    if (pathname.startsWith('/socket.io')) return;
+    if (pathname === '/gamenest/ws' || pathname === '/gamenest/ws/') {
+      gamenest.handleUpgrade(req, socket, head);
+      return;
+    }
+    socket.destroy();
+  });
 
   const getIp = (req: { ip?: string; headers: Record<string, unknown> }): string => {
     const fwd = req.headers['x-forwarded-for'];
@@ -131,9 +165,12 @@ export async function createRetroArcadeServer(
     version: config.appVersion,
     mode: config.runtimeMode,
     storageDriver: db.driver,
-    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
-    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount(), gamenest.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount() + gamenest.getActiveRoomCount(),
     miniGameRoomCount: miniRooms.getActiveRoomCount(),
+    gamenestAvailable: gamenest.available,
+    gamenestGameCount: gamenest.gameCount,
+    gamenestRoomCount: gamenest.getActiveRoomCount(),
     romCount: db.getRomCount(),
     miniGameCount: GAME_CATALOG.length,
   }));
@@ -145,9 +182,11 @@ export async function createRetroArcadeServer(
     version: config.appVersion,
     passcodeRequired: auth.isPasscodeRequired(),
     lanAddresses: getLanIpv4Addresses(),
-    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
-    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount(), gamenest.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount() + gamenest.getActiveRoomCount(),
     miniGameRoomCount: miniRooms.getActiveRoomCount(),
+    gamenestGameCount: gamenest.gameCount,
+    gamenestRoomCount: gamenest.getActiveRoomCount(),
     romCount: db.getRomCount(),
   }));
 
@@ -157,8 +196,8 @@ export async function createRetroArcadeServer(
     adminEnabled: auth.isAdminEnabled(),
     adminUnlocked: auth.isRequestAdmin(req),
     appVersion: config.appVersion,
-    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount()),
-    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount(),
+    onlineCount: Math.max(hub.getOnlineCount(), miniRooms.getOnlineCount(), gamenest.getOnlineCount()),
+    activeRoomCount: hub.getActiveRoomCount() + miniRooms.getActiveRoomCount() + gamenest.getActiveRoomCount(),
     romCount: db.getRomCount(),
   }));
 
@@ -191,18 +230,6 @@ export async function createRetroArcadeServer(
     auth.setAuthCookie(req, reply, ADMIN_COOKIE, token);
     return { ok: true, adminUnlocked: true, adminToken: token };
   });
-
-  const requireUnlocked = async (req: any, reply: any) => {
-    if (!auth.isRequestUnlocked(req)) {
-      return reply.code(401).send({ ok: false, error: '请先输入暗号解锁游戏厅' });
-    }
-  };
-
-  const requireAdmin = async (req: any, reply: any) => {
-    if (!auth.isRequestUnlocked(req) || !auth.isRequestAdmin(req)) {
-      return reply.code(403).send({ ok: false, error: '需要管理员权限' });
-    }
-  };
 
   // ================= Player Profile =================
   app.post<{ Body: { token?: string; nickname?: string; avatar?: string } }>(
@@ -891,6 +918,8 @@ export async function createRetroArcadeServer(
         cleanPath.startsWith('/api/') ||
         cleanPath.startsWith('/socket.io/') ||
         cleanPath.startsWith('/custom-games/') ||
+        cleanPath.startsWith('/gamenest/') ||
+        cleanPath === '/gamenest' ||
         path.extname(cleanPath) !== ''
       ) {
         return reply.code(404).send({ ok: false, error: 'Not Found' });
@@ -906,10 +935,12 @@ export async function createRetroArcadeServer(
     db,
     hub,
     miniRooms,
+    gamenest,
     config,
     async close() {
       hub.destroy();
       miniRooms.destroy();
+      await gamenest.close();
       await io.close();
       await app.close();
       db.close();

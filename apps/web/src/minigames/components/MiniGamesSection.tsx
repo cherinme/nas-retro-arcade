@@ -9,15 +9,16 @@ import {
   type RoomSnapshot,
   type RoomSummary,
 } from '@retro-arcade/shared';
-import { ArrowLeft, Gamepad2, Trophy } from 'lucide-react';
+import { ArrowLeft, Dices, Gamepad2, Trophy } from 'lucide-react';
 import { api } from '../lib/api';
-import { bgm as miniBgm, getBgmTrackTitle, type BgmTrackId } from '../lib/bgm';
+import { bgm as miniBgm, getBgmTrackTitle, resolveGameNestBgmTrack, type BgmTrackId } from '../lib/bgm';
 import { flushOfflineScoreQueue, submitOrQueueSoloScore } from '../lib/offlineDb';
 import { inspectGameCaches, type GameCacheStatus } from '../lib/pwaCache';
 import { connectMiniGameSocket, emitMiniAck, getMiniGameSocket } from '../lib/socket';
 import { SOLO_GAMES } from '../games/registry';
 import { AudioControls } from './AudioControls';
 import { CustomGameView } from './CustomGameView';
+import { GameNestView, type ActiveGameNestState } from './GameNestView';
 import { LeaderboardView } from './LeaderboardView';
 import { LobbyView } from './LobbyView';
 import { RoomView } from './RoomView';
@@ -27,6 +28,8 @@ interface MiniGamesSectionProps {
   isVisible: boolean;
   pendingJoinCode: string | null;
   onClearPendingJoinCode: () => void;
+  pendingGameNestRoomCode: string | null;
+  onClearPendingGameNestRoomCode: () => void;
   onToast: (msg: string) => void;
   onFullscreenChange: (fullscreen: boolean) => void;
   onRoomCountChange: (count: number) => void;
@@ -37,14 +40,20 @@ export const MiniGamesSection: React.FC<MiniGamesSectionProps> = ({
   isVisible,
   pendingJoinCode,
   onClearPendingJoinCode,
+  pendingGameNestRoomCode,
+  onClearPendingGameNestRoomCode,
   onToast,
   onFullscreenChange,
   onRoomCountChange,
 }) => {
   const [online, setOnline] = useState(navigator.onLine);
   const [socketConnected, setSocketConnected] = useState(false);
-  const [subTab, setSubTab] = useState<'lobby' | 'leaderboard'>('lobby');
+  const [subTab, setSubTab] = useState<'lobby' | 'gamenest' | 'leaderboard'>(() =>
+    pendingGameNestRoomCode ? 'gamenest' : 'lobby'
+  );
   const [leaderboardGameId, setLeaderboardGameId] = useState<string | undefined>(undefined);
+  const [gamenestFullscreen, setGamenestFullscreen] = useState(false);
+  const [activeGameNest, setActiveGameNest] = useState<ActiveGameNestState | null>(null);
 
   const [onlineCount, setOnlineCount] = useState(0);
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
@@ -60,7 +69,13 @@ export const MiniGamesSection: React.FC<MiniGamesSectionProps> = ({
   const [bgmVolume, setBgmVolume] = useState(() => miniBgm.getVolume());
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('ngl_sound') !== '0');
 
-  const isFullscreen = Boolean(activeRoom || activeSoloGame || activeCustomGame);
+  const isFullscreen = Boolean(activeRoom || activeSoloGame || activeCustomGame || (subTab === 'gamenest' && gamenestFullscreen));
+
+  useEffect(() => {
+    if (pendingGameNestRoomCode) {
+      setSubTab('gamenest');
+    }
+  }, [pendingGameNestRoomCode]);
 
   useEffect(() => {
     onFullscreenChange(isFullscreen);
@@ -70,14 +85,16 @@ export const MiniGamesSection: React.FC<MiniGamesSectionProps> = ({
     onRoomCountChange(rooms.length);
   }, [rooms.length, onRoomCountChange]);
 
-  // Coordinate exclusive 19-track mini-game BGM cleanly when inside mini-games section
+  // Coordinate exclusive procedural BGM cleanly across native 18 mini-games AND all 42 GameNest games
   const activeBgmTrack: BgmTrackId = activeRoom
     ? activeRoom.gameId
     : activeSoloGame
       ? activeSoloGame
       : activeCustomGame
         ? 'custom'
-        : 'lobby';
+        : subTab === 'gamenest'
+          ? resolveGameNestBgmTrack(activeGameNest?.id)
+          : 'lobby';
 
   useEffect(() => {
     const active = isVisible || isFullscreen;
@@ -440,43 +457,65 @@ export const MiniGamesSection: React.FC<MiniGamesSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Dedicated Mini-Game Section Header Bar (High Contrast) */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex items-center gap-1 rounded-2xl bg-[#161c2c] border border-white/15 p-1">
-          <button
-            onClick={() => setSubTab('lobby')}
-            className={`btn-press inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-              subTab === 'lobby'
-                ? 'bg-[#4f46e5] text-white shadow-md shadow-indigo-500/30'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            <Gamepad2 className="w-3.5 h-3.5" />
-            18款对战大厅
-          </button>
-          <button
-            onClick={() => setSubTab('leaderboard')}
-            className={`btn-press inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-              subTab === 'leaderboard'
-                ? 'bg-[#4f46e5] text-white shadow-md shadow-indigo-500/30'
-                : 'text-[#cbd5e1] hover:text-white'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            战绩排行榜
-          </button>
-        </div>
+      {/* Dedicated Mini-Game Section Header Bar (High Contrast, 3 Crisp Sub-Tabs) */}
+      {!(subTab === 'gamenest' && gamenestFullscreen) && (
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1 rounded-2xl bg-[#161c2c] border border-white/15 p-1 max-w-full overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setGamenestFullscreen(false);
+                setSubTab('lobby');
+              }}
+              className={`btn-press inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition whitespace-nowrap ${
+                subTab === 'lobby'
+                  ? 'bg-[#4f46e5] text-white shadow-md shadow-indigo-500/30'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
+              18款对战
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('gamenest')}
+              className={`btn-press inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition whitespace-nowrap ${
+                subTab === 'gamenest'
+                  ? 'bg-gradient-to-r from-[#4f46e5] to-[#0891b2] text-white shadow-md shadow-cyan-500/25'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              <Dices className="w-3.5 h-3.5 shrink-0" />
+              42款桌游馆
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGamenestFullscreen(false);
+                setSubTab('leaderboard');
+              }}
+              className={`btn-press inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition whitespace-nowrap ${
+                subTab === 'leaderboard'
+                  ? 'bg-[#4f46e5] text-white shadow-md shadow-indigo-500/30'
+                  : 'text-[#cbd5e1] hover:text-white'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
+              排行榜
+            </button>
+          </div>
 
-        <AudioControls
-          trackId="lobby"
-          bgmEnabled={bgmEnabled}
-          bgmVolume={bgmVolume}
-          soundEnabled={soundEnabled}
-          onToggleBgm={toggleBgm}
-          onChangeBgmVolume={changeBgmVolume}
-          onToggleSound={toggleSound}
-        />
-      </div>
+          <AudioControls
+            trackId={activeBgmTrack}
+            bgmEnabled={bgmEnabled}
+            bgmVolume={bgmVolume}
+            soundEnabled={soundEnabled}
+            onToggleBgm={toggleBgm}
+            onChangeBgmVolume={changeBgmVolume}
+            onToggleSound={toggleSound}
+          />
+        </div>
+      )}
 
       {subTab === 'lobby' ? (
         <LobbyView
@@ -489,6 +528,23 @@ export const MiniGamesSection: React.FC<MiniGamesSectionProps> = ({
           onJoinRoom={handleJoinRoom}
           onLaunchSolo={(id) => setActiveSoloGame(id)}
           onLaunchCustom={(cg) => setActiveCustomGame(cg)}
+        />
+      ) : subTab === 'gamenest' ? (
+        <GameNestView
+          profile={profile}
+          pendingRoomCode={pendingGameNestRoomCode}
+          onClearPendingRoomCode={onClearPendingGameNestRoomCode}
+          fullscreen={gamenestFullscreen}
+          onFullscreenChange={setGamenestFullscreen}
+          activeGame={activeGameNest}
+          onActiveGameChange={setActiveGameNest}
+          bgmTrackId={activeBgmTrack}
+          bgmEnabled={bgmEnabled}
+          bgmVolume={bgmVolume}
+          soundEnabled={soundEnabled}
+          onToggleBgm={toggleBgm}
+          onChangeBgmVolume={changeBgmVolume}
+          onToggleSound={toggleSound}
         />
       ) : (
         <LeaderboardView initialGameId={leaderboardGameId} customGames={customGames} />

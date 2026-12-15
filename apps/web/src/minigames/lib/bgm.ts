@@ -4,7 +4,13 @@
 
 import type { BuiltinGameId } from '@retro-arcade/shared';
 
-export type BgmTrackId = BuiltinGameId | 'lobby' | 'custom';
+export type BgmTrackId =
+  | BuiltinGameId
+  | 'lobby'
+  | 'custom'
+  | 'gamenest-mahjong'
+  | 'gamenest-casino'
+  | 'gamenest-board';
 
 type VoiceKind = 'pluck' | 'bell' | 'lead' | 'chip' | 'pad' | 'bass';
 type DrumKind = 'kick' | 'hat' | 'wood';
@@ -634,7 +640,147 @@ const TRACKS: Record<BgmTrackId, TrackComposition> = {
       'kick', _, 'hat', _, 'wood', _, 'hat', _, 'kick', _, 'hat', _, 'wood', _, _, _,
     ],
   },
+
+  // GameNest 国风麻将/三国杀：茶馆丝竹五声雅乐 (G 宫五声 G-A-B-D-E)
+  'gamenest-mahjong': {
+    title: '桌游馆 · 江南丝竹雀神曲',
+    bpm: 98,
+    steps: 32,
+    melodyVoice: 'pluck',
+    arpVoice: 'bell',
+    bassVoice: 'pad',
+    melodyGain: 0.17,
+    arpGain: 0.09,
+    bassGain: 0.13,
+    drumGain: 0.07,
+    melody: [
+      79, _, 81, _, 83, _, 86, _, 83, _, 81, _, 79, _, _, _,
+      86, _, 88, _, 91, _, 88, _, 86, _, 83, _, 81, _, 79, _,
+    ],
+    arp: [
+      67, _, 71, _, 74, _, 71, _, 64, _, 67, _, 71, _, 67, _,
+      62, _, 67, _, 69, _, 67, _, 67, _, 71, _, 74, _, 71, _,
+    ],
+    bass: [
+      55, _, _, _, 55, _, _, _, 52, _, _, _, 52, _, _, _,
+      50, _, _, _, 50, _, _, _, 55, _, _, _, 50, _, 55, _,
+    ],
+    drums: [
+      'wood', _, _, 'hat', 'wood', _, 'hat', _, 'kick', _, 'wood', _, 'wood', _, 'hat', _,
+      'wood', _, _, 'hat', 'wood', _, 'hat', _, 'kick', _, 'wood', 'hat', 'wood', _, _, _,
+    ],
+  },
+
+  // GameNest 德州扑克/21点/掼蛋/骗子酒馆：午夜爵士筹码酒廊 (F 小调七和弦)
+  'gamenest-casino': {
+    title: '桌游馆 · 午夜筹码爵士',
+    bpm: 106,
+    steps: 32,
+    melodyVoice: 'bell',
+    arpVoice: 'pad',
+    bassVoice: 'bass',
+    melodyGain: 0.15,
+    arpGain: 0.09,
+    bassGain: 0.16,
+    drumGain: 0.08,
+    melody: [
+      77, _, _, 80, _, 82, 84, _, 80, _, 77, _, 75, _, _, _,
+      77, _, _, 80, _, 84, _, 87, _, 84, _, 80, 77, _, _, _,
+    ],
+    arp: [
+      65, _, _, _, 68, _, _, _, 63, _, _, _, 67, _, _, _,
+      61, _, _, _, 65, _, _, _, 60, _, _, _, 64, _, _, _,
+    ],
+    bass: [
+      41, _, _, 44, _, _, 48, _, 46, _, _, 43, _, _, 39, _,
+      41, _, _, 44, _, _, 46, _, 48, _, _, 43, _, _, 41, _,
+    ],
+    drums: [
+      'kick', _, 'hat', _, _, 'hat', 'wood', _, 'kick', _, 'hat', _, _, 'hat', 'wood', 'hat',
+      'kick', _, 'hat', _, _, 'hat', 'wood', _, 'kick', _, 'hat', 'wood', _, 'hat', _, _,
+    ],
+  },
+
+  // GameNest 桌游/大富翁/桌球/棋类大厅：轻快桌游俱乐部 Groove (D 大调)
+  'gamenest-board': {
+    title: '桌游馆 · 欢乐桌游夜',
+    bpm: 112,
+    steps: 32,
+    melodyVoice: 'pluck',
+    arpVoice: 'bell',
+    bassVoice: 'bass',
+    melodyGain: 0.16,
+    arpGain: 0.09,
+    bassGain: 0.14,
+    drumGain: 0.08,
+    melody: [
+      74, _, 78, _, 81, _, 78, _, 79, _, 81, _, 86, _, _, _,
+      83, _, 81, _, 78, _, 76, _, 74, _, 78, _, 74, _, _, _,
+    ],
+    arp: [
+      62, _, 66, _, 69, _, 66, _, 67, _, 71, _, 74, _, 71, _,
+      64, _, 69, _, 73, _, 69, _, 62, _, 66, _, 69, _, 66, _,
+    ],
+    bass: [
+      50, _, _, _, 50, _, _, _, 55, _, _, _, 55, _, _, _,
+      57, _, _, _, 52, _, _, _, 50, _, _, _, 50, _, 57, _,
+    ],
+    drums: [
+      'kick', _, 'hat', _, 'wood', _, 'hat', _, 'kick', _, 'hat', _, 'wood', _, 'hat', _,
+      'kick', _, 'hat', _, 'wood', _, 'hat', _, 'kick', _, 'wood', _, 'kick', _, 'hat', _,
+    ],
+  },
 };
+
+const GAMENEST_TRACK_MAP: Record<string, BgmTrackId> = {
+  'mahjong-sichuan': 'gamenest-mahjong',
+  'mahjong-cantonese': 'gamenest-mahjong',
+  sanguo: 'gamenest-mahjong',
+  texas: 'gamenest-casino',
+  blackjack: 'gamenest-casino',
+  liarsbar: 'gamenest-casino',
+  liarsdice: 'gamenest-casino',
+  guandan: 'gamenest-casino',
+  paodekuai: 'gamenest-casino',
+  bigtwo: 'gamenest-casino',
+  hearts: 'gamenest-casino',
+  oldmaid: 'gamenest-casino',
+  doudizhu: 'doudizhu',
+  uno: 'uno',
+  'exploding-kittens': 'uno',
+  truthdare: 'uno',
+  suikabattle: 'uno',
+  sheeptile: 'uno',
+  gomoku: 'gomoku',
+  go9: 'gomoku',
+  tictactoe: 'tictactoe',
+  chinesechess: 'xiangqi',
+  flightchess: 'ludo',
+  werewolf: 'werewolf',
+  undercover: 'undercover',
+  drawguess: 'draw-guess',
+  quizrace: 'quiz-rush',
+  snakebattle: 'snake-arena',
+  '2048': 'game-2048',
+  sudoku: 'game-2048',
+  twentyfour: 'game-2048',
+  numberbomb: 'game-2048',
+  minesweeper: 'minesweeper',
+  pool: 'gamenest-board',
+  monopoly: 'gamenest-board',
+  rummikub: 'gamenest-board',
+  davinci: 'gamenest-board',
+  battleship: 'gamenest-board',
+  connect4: 'gamenest-board',
+  reversi: 'gamenest-board',
+  checkers: 'gamenest-board',
+  chess: 'gamenest-board',
+};
+
+export function resolveGameNestBgmTrack(gameId?: string | null): BgmTrackId {
+  if (!gameId) return 'gamenest-board';
+  return GAMENEST_TRACK_MAP[gameId] ?? 'gamenest-board';
+}
 
 export function getBgmTrackTitle(trackId: BgmTrackId): string {
   return TRACKS[trackId]?.title ?? TRACKS.lobby.title;

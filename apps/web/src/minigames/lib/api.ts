@@ -28,6 +28,16 @@ export const api = {
     miniFetch<{ ok: boolean; builtin: GameManifest[]; custom: CustomGameManifest[] }>('/api/minigames/catalog'),
   getRooms: () =>
     miniFetch<{ ok: boolean; onlineCount: number; rooms: RoomSummary[] }>('/api/minigames/rooms'),
+  getGameNestStatus: () =>
+    miniFetch<{
+      ok: boolean;
+      available: boolean;
+      gameCount: number;
+      botCount: number;
+      activeRoomCount: number;
+      onlineCount: number;
+      games: string[];
+    }>('/api/gamenest/status'),
   submitSoloScore: (payload: {
     gameId: string;
     score: number;

@@ -13,6 +13,7 @@ async function main() {
   const webDistDir = path.resolve(webDistArg || process.env.WEB_DIST_DIR || path.join(__dirname, 'web-dist'));
   const bundledCoresDir = path.resolve(process.env.BUNDLED_CORES_DIR || path.join(__dirname, 'bundled-cores'));
   const bundledRomsDir = path.resolve(process.env.BUNDLED_ROMS_DIR || path.join(__dirname, 'bundled-roms'));
+  const bundledGameNestDir = path.resolve(process.env.BUNDLED_GAMENEST_DIR || path.join(__dirname, 'bundled-gamenest'));
   const accessPasscode = accessPassArg !== undefined ? accessPassArg : (process.env.ACCESS_PASSCODE || '');
   const adminPasscode = adminPassArg !== undefined ? adminPassArg : (process.env.ADMIN_PASSCODE || '');
   const host = hostArg || process.env.HOST || '0.0.0.0';
@@ -24,6 +25,7 @@ async function main() {
     webDistDir,
     bundledCoresDir,
     bundledRomsDir,
+    bundledGameNestDir,
     accessPasscode,
     adminPasscode,
     runtimeMode: 'android',
